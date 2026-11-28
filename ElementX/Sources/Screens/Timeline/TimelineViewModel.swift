@@ -392,6 +392,12 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             actionsSubject.send(.displayLocationPicker)
         case .poll:
             actionsSubject.send(.displayNewPollForm)
+        case .psstGIF: // PSST (L2-D): the GIF goes through the normal media upload preview (encrypted m.image)
+            PsstToolsBridge.shared.presentGIFPicker { [weak self] url in
+                self?.actionsSubject.send(.displayMediaUploadPreviewScreen(mediaURLs: [url]))
+            }
+        case .psstSchedule: // PSST (L2-D)
+            PsstToolsBridge.shared.presentScheduleSheet(roomProxy: roomProxy)
         }
     }
     

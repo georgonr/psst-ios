@@ -9,6 +9,7 @@
 import Combine
 import Foundation
 import MatrixRustSDK
+import PsstTools // PSST (L2-D)
 import UIKit
 
 class JoinedRoomProxy: JoinedRoomProxyProtocol {
@@ -854,6 +855,18 @@ extension JoinedRoomProxy: PsstRoomStateAccess {
         } catch {
             MXLog.error("PSST: failed sending \(eventType): \(error)")
             return .failure(.sdkError(error))
+        }
+    }
+}
+
+// PSST (L2-D): scheduled messages use the server (MSC4140) only in rooms known to be unencrypted.
+extension JoinedRoomProxy: PsstToolsRoomEncryption {
+    func psstToolsEncryption() async -> RoomEncryption {
+        let state = (try? await room.latestEncryptionState()) ?? room.encryptionState()
+        switch state {
+        case .encrypted: return .encrypted
+        case .notEncrypted: return .notEncrypted
+        case .unknown: return .unknown
         }
     }
 }

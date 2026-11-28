@@ -63,6 +63,10 @@ class ChatsTabFlowCoordinator: FlowCoordinatorProtocol {
         PsstLabLoRaRouter.shared.register(navigationSplitCoordinator) // PSST (L1c)
         
         setupStateMachine()
+        // PSST (L2-D): scheduled messages, GIFs, local search
+        PsstToolsBridge.shared.register(navigationSplitCoordinator, userSession: flowParameters.userSession) { [weak self] roomID, eventID in
+            self?.handleAppRoute(.event(eventID: eventID, roomID: roomID, via: []), animated: true)
+        }
         setupObservers()
     }
     

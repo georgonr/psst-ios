@@ -88,6 +88,9 @@ packages:
   # PSST (D111): psst links (https://psst.pro/u/…, /r/…) — builder and parser, tested with `swift test`
   PsstLinks:
     path: Components/PsstLinks
+  # PSST (L2-D): psst lab tools — scheduled messages, GIFs, local search (`swift test`)
+  PsstTools:
+    path: Components/PsstTools
   AnalyticsEvents:
     url: https://github.com/matrix-org/matrix-analytics-events
     exactVersion: 0.38.0

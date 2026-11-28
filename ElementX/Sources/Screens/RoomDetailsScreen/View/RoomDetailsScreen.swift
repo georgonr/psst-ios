@@ -46,6 +46,11 @@ struct RoomDetailsScreen: View {
                 PsstLabLoRaSection(model: psstLab, recipientID: recipient.id)
             }
             
+            // PSST (L2-D): psst lab — scheduled messages and local search of this chat (not for spaces)
+            if psstPrivacy != nil, let engine = PsstToolsBridge.shared.engine {
+                PsstToolsRoomSection(roomID: context.viewState.details.id, engine: engine)
+            }
+            
             securitySection
             
             if let recipient = context.viewState.dmRecipientInfo?.member {

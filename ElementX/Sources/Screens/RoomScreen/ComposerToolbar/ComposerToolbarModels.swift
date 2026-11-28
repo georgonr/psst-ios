@@ -65,6 +65,8 @@ enum ComposerAttachmentType {
     case file
     case location
     case poll
+    case psstGIF // PSST (L2-D)
+    case psstSchedule // PSST (L2-D)
 }
 
 struct ComposerToolbarViewState: BindableState {

@@ -233,6 +233,8 @@ targets:
       product: PsstMesh
     # PSST (D111): psst links
     - package: PsstLinks
+    # PSST (L2-D): psst lab tools
+    - package: PsstTools
     - package: MatrixRustSDK
       embed: true
     - package: Compound

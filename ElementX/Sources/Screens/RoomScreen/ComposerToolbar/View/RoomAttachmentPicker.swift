@@ -7,6 +7,7 @@
 //
 
 import Compound
+import PsstTools // PSST (L2-D)
 import SwiftUI
 import WysiwygComposer
 
@@ -73,6 +74,19 @@ struct RoomAttachmentPicker: View {
                 Label(L10n.screenRoomAttachmentSourceCamera, icon: \.takePhoto)
             }
             .accessibilityIdentifier(A11yIdentifiers.roomScreen.attachmentPickerCamera)
+            
+            // PSST (L2-D): psst lab — GIF (Wikimedia Commons via the psst server) and scheduled messages
+            Button {
+                context.send(viewAction: .attach(.psstGIF))
+            } label: {
+                Label(PsstTools.tr("tools_attach_gif"), systemImage: "sparkles.rectangle.stack")
+            }
+            
+            Button {
+                context.send(viewAction: .attach(.psstSchedule))
+            } label: {
+                Label(PsstTools.tr("tools_attach_schedule"), systemImage: "calendar.badge.clock")
+            }
         }
     }
 }
