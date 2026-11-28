@@ -28,7 +28,9 @@ public enum ProtectedStorage {
     /// Sets complete protection on an existing file / directory (no-op where Data Protection doesn't exist).
     public static func protect(_ url: URL, fileManager: FileManager = .default) {
         #if os(iOS)
-        try? fileManager.setAttributes(protectionAttributes, ofItemAtPath: url.path)
+        if let protectionAttributes {
+            try? fileManager.setAttributes(protectionAttributes, ofItemAtPath: url.path)
+        }
         #endif
         var url = url
         var values = URLResourceValues()
