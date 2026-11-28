@@ -38,8 +38,13 @@ final class LiveLocationManager: NSObject, LiveLocationManagerProtocol, CLLocati
         
         // Configure CLLocationManager for continuous background tracking.
         self.locationManager.delegate = self
-        self.locationManager.allowsBackgroundLocationUpdates = true
-        self.locationManager.showsBackgroundLocationIndicator = true
+        // PSST (L2): only with the `location` background mode — setting it without the mode throws an
+        // NSInternalInconsistencyException at launch (psst lab has no background location, L1)
+        let backgroundModes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] ?? []
+        if backgroundModes.contains("location") {
+            self.locationManager.allowsBackgroundLocationUpdates = true
+            self.locationManager.showsBackgroundLocationIndicator = true
+        }
         
         // Since unpausing location updates is not trivial, let's always keep the location updates running
         // The distance filtering will already take care of not sending updates when not required.
