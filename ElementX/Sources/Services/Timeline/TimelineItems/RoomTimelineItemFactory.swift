@@ -211,7 +211,7 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         // PSST (L1): psst lab picks up LoRa cards (Prepojiť s LoRa) from chat messages
         PsstLabMatrixBridge.observe(body: textMessageContent.body, sender: eventItemProxy.sender.id,
                                     isOutgoing: isOutgoing, timestamp: eventItemProxy.timestamp)
-        return TextRoomTimelineItem(id: eventItemProxy.id,
+        var item = TextRoomTimelineItem(id: eventItemProxy.id,
                              timestamp: eventItemProxy.timestamp,
                              isOutgoing: isOutgoing,
                              isEditable: eventItemProxy.isEditable,
@@ -228,6 +228,9 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                                orderedReadReceipts: buildOrderedReadReceipts(eventItemProxy.readReceipts),
                                                encryptionAuthenticity: buildEncryptionAuthenticity(eventItemProxy.shieldState),
                                                encryptionForwarder: eventItemProxy.forwarder))
+        // PSST (L2c): psst lab — checklists (event JSON is only read when the body looks like one)
+        PsstContentGlue.applyChecklist(to: &item, body: textMessageContent.body) { eventItemProxy.debugInfo.originalJSON }
+        return item
     }
     
     private func buildImageTimelineItem(for eventItemProxy: EventTimelineItemProxy,
@@ -731,7 +734,8 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                      videoInfo: videoInfo,
                      thumbnailInfo: thumbnailInfo,
                      blurhash: messageContent.info?.blurhash,
-                     contentType: UTType(mimeType: messageContent.info?.mimetype, fallbackFilename: messageContent.filename))
+                     contentType: UTType(mimeType: messageContent.info?.mimetype, fallbackFilename: messageContent.filename),
+                     psstIsRound: PsstContentGlue.isRoundVideo(messageContent)) // PSST (L2c)
     }
     
     private func buildLocationTimelineItemContent(_ locationContent: LocationContent) -> LocationRoomTimelineItemContent {

@@ -1,0 +1,58 @@
+/* PSST (L2c): psst lab content texts. {app} = app name (psst / psst lab), filled in by psstContentTr. */
+"psst_common_cancel" = "Cancel";
+
+/* Checklists */
+"psst_checklist" = "Checklist";
+"psst_checklist_new" = "New checklist";
+"psst_checklist_untitled" = "Checklist";
+"psst_checklist_progress" = "%1$@/%2$@";
+"psst_checklist_add_item" = "Add item";
+"psst_checklist_add" = "Add";
+"psst_checklist_item_placeholder" = "Item";
+"psst_checklist_remove_item" = "Remove item";
+"psst_checklist_title_header" = "Title";
+"psst_checklist_title_placeholder" = "E.g. Shopping";
+"psst_checklist_items_header" = "Items";
+"psst_checklist_allow_others" = "Others can add items";
+"psst_checklist_allow_others_footer_on" = "Everyone in the chat can tick items off and add new ones.";
+"psst_checklist_allow_others_footer_off" = "Everyone in the chat can tick items off; only you can add new ones.";
+"psst_checklist_create" = "Create";
+"psst_checklist_ticked_by" = "✓ %1$@, %2$@";
+"psst_checklist_added_by" = "added by %1$@";
+"psst_checklist_a11y_done" = "done";
+"psst_checklist_a11y_open" = "not done";
+"psst_checklist_send_failed" = "The checklist could not be sent.";
+
+/* Round video messages */
+"psst_round_video" = "Round video";
+"psst_round_video_new" = "Round video";
+"psst_round_video_hold_hint" = "Hold the button to record (up to %1$@ s), release to stop.";
+"psst_round_video_recording" = "Recording %1$@ / %2$@";
+"psst_round_video_processing" = "Preparing the video…";
+"psst_round_video_preview" = "Preview (%1$@). Send it or record again.";
+"psst_round_video_failed" = "The video could not be prepared.";
+"psst_round_video_camera_unavailable" = "Camera not available";
+"psst_round_video_permission_denied" = "Allow camera and microphone access for %1$@ in Settings.";
+"psst_round_video_retake" = "Record again";
+"psst_round_video_send" = "Send";
+"psst_round_video_record_a11y" = "Record (hold)";
+"psst_round_video_too_large" = "The video is larger than the server allows.";
+"psst_round_video_send_failed" = "The round video could not be sent.";
+
+/* Voice message trimming */
+"psst_voice_trim_title" = "Trim voice message";
+"psst_voice_trim_hint" = "Drag the handles to keep only the part you want to send.";
+"psst_voice_trim_length" = "Length %1$@";
+"psst_voice_trim_play" = "Play selection";
+"psst_voice_trim_stop" = "Stop";
+"psst_voice_trim_apply" = "Trim";
+"psst_voice_trim_start_a11y" = "Start of selection";
+"psst_voice_trim_end_a11y" = "End of selection";
+"psst_voice_trim_failed" = "The voice message could not be trimmed.";
+
+/* Gallery mock data */
+"psst_gallery_checklist_title" = "Weekend trip";
+"psst_gallery_item_1" = "Tent";
+"psst_gallery_item_2" = "Sleeping bags";
+"psst_gallery_item_3" = "Train tickets";
+"psst_gallery_item_4" = "Sunscreen";

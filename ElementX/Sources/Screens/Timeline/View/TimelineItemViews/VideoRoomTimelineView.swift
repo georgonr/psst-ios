@@ -7,6 +7,7 @@
 //
 
 import Compound
+import PsstContent
 import SwiftUI
 
 struct VideoRoomTimelineView: View {
@@ -26,16 +27,11 @@ struct VideoRoomTimelineView: View {
                 ContentScanningView(contentScannerService: context?.contentScannerService,
                                     mediaSource: timelineItem.content.videoInfo.source,
                                     thumbnailSource: timelineItem.content.thumbnailInfo?.source) {
-                    thumbnail
-                        .timelineMediaFrame(imageInfo: timelineItem.content.thumbnailInfo)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(L10n.commonVideo)
-                        // This clip shape is distinct from the one in the styler as that one
-                        // operates on the entire message so wouldn't round the bottom corners.
-                        .clipShape(RoundedRectangle(cornerRadius: hasMediaCaption ? 6 : 0))
-                        .onTapGesture {
-                            context?.send(viewAction: .mediaTapped(itemID: timelineItem.id))
-                        }
+                    if timelineItem.content.psstIsRound { // PSST (L2c): psst lab round video, played inline
+                        PsstRoundVideoTimelineContent(timelineItem: timelineItem) { roundThumbnail }
+                    } else {
+                        defaultMedia
+                    }
                 } scanningContent: {
                     placeholder
                         .overlay { ProgressView() }
@@ -55,6 +51,37 @@ struct VideoRoomTimelineView: View {
                 }
             }
             .onPreferenceChange(ContentScanningFailurePreferenceKey.self) { contentScanningFailure = $0 }
+        }
+    }
+    
+    private var defaultMedia: some View {
+        thumbnail
+            .timelineMediaFrame(imageInfo: timelineItem.content.thumbnailInfo)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L10n.commonVideo)
+            // This clip shape is distinct from the one in the styler as that one
+            // operates on the entire message so wouldn't round the bottom corners.
+            .clipShape(RoundedRectangle(cornerRadius: hasMediaCaption ? 6 : 0))
+            .onTapGesture {
+                context?.send(viewAction: .mediaTapped(itemID: timelineItem.id))
+            }
+    }
+    
+    /// PSST (L2c): thumbnail of a round video (the circle clips it).
+    @ViewBuilder
+    private var roundThumbnail: some View {
+        if let thumbnailSource = timelineItem.content.thumbnailInfo?.source {
+            LoadableImage(mediaSource: thumbnailSource,
+                          mediaType: .timelineItem(uniqueID: timelineItem.id.uniqueID),
+                          blurhash: timelineItem.content.blurhash,
+                          size: timelineItem.content.thumbnailInfo?.size,
+                          mediaProvider: context?.mediaProvider) { imageView in
+                imageView
+            } placeholder: {
+                PsstRoundVideoPlaceholder()
+            }
+        } else {
+            PsstRoundVideoPlaceholder()
         }
     }
     

@@ -392,6 +392,14 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             actionsSubject.send(.displayLocationPicker)
         case .poll:
             actionsSubject.send(.displayNewPollForm)
+        case .psstChecklist: // PSST (L2c): psst lab
+            PsstContentPresenter.presentChecklistComposer(timeline: roomProxy.timeline) { [weak self] message in
+                self?.displayErrorToast(message)
+            }
+        case .psstRoundVideo: // PSST (L2c): psst lab
+            PsstContentPresenter.presentRoundVideoRecorder(timeline: roomProxy.timeline, clientProxy: userSession.clientProxy) { [weak self] message in
+                self?.displayErrorToast(message)
+            }
         }
     }
     
@@ -440,6 +448,8 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             Task { await timelineInteractionHandler.seekRecordedVoiceMessage(to: progress) }
         case .scrubPlayback(let scrubbing):
             Task { await timelineInteractionHandler.scrubVoiceMessagePlayback(scrubbing: scrubbing) }
+        case .psstTrim(let start, let end): // PSST (L2c): psst lab
+            Task { await timelineInteractionHandler.psstTrimVoiceMessage(start: start, end: end) }
         }
     }
     

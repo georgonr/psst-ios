@@ -10,6 +10,7 @@ import Combine
 import DSWaveformImage
 import Foundation
 import MatrixRustSDK
+import PsstContent
 
 class VoiceMessageRecorder: VoiceMessageRecorderProtocol {
     let audioRecorder: AudioRecorderProtocol
@@ -26,12 +27,16 @@ class VoiceMessageRecorder: VoiceMessageRecorderProtocol {
     }
     
     var recordingURL: URL? {
-        audioRecorder.audioFileURL
+        psstTrimmedURL ?? audioRecorder.audioFileURL // PSST (L2c): the trimmed copy once the user trimmed it
     }
     
     var recordingDuration: TimeInterval {
-        audioRecorder.currentTime
+        psstTrimmedDuration ?? audioRecorder.currentTime
     }
+    
+    // PSST (L2c): psst lab — voice message trimming
+    private var psstTrimmedURL: URL?
+    private var psstTrimmedDuration: TimeInterval?
     
     private var recordingCancelled = false
     
@@ -59,6 +64,7 @@ class VoiceMessageRecorder: VoiceMessageRecorderProtocol {
         await stopPlayback()
         previewAudioPlayer?.reset()
         recordingCancelled = false
+        psstResetTrim()
         
         await audioRecorder.record(audioFileURL: voiceMessageCache.urlForRecording)
     }
@@ -73,6 +79,7 @@ class VoiceMessageRecorder: VoiceMessageRecorderProtocol {
         recordingCancelled = true
         await audioRecorder.stopRecording()
         await audioRecorder.deleteRecording()
+        psstResetTrim()
         previewAudioPlayerState = nil
         previewAudioPlayer?.reset()
     }
@@ -81,6 +88,7 @@ class VoiceMessageRecorder: VoiceMessageRecorderProtocol {
         MXLog.info("Delete recording.")
         await stopPlayback()
         await audioRecorder.deleteRecording()
+        psstResetTrim()
         previewAudioPlayer?.reset()
         previewAudioPlayerState = nil
     }
@@ -89,7 +97,7 @@ class VoiceMessageRecorder: VoiceMessageRecorderProtocol {
     
     func startPlayback() async -> Result<Void, VoiceMessageRecorderError> {
         guard let previewAudioPlayerState,
-              let url = audioRecorder.audioFileURL,
+              let url = recordingURL,
               let audioPlayer = previewAudioPlayer else {
             return .failure(.previewNotAvailable)
         }
@@ -124,7 +132,7 @@ class VoiceMessageRecorder: VoiceMessageRecorderProtocol {
     }
     
     func buildRecordingWaveform() async -> Result<[Float], VoiceMessageRecorderError> {
-        guard let url = audioRecorder.audioFileURL else {
+        guard let url = recordingURL else {
             return .failure(.missingRecordingFile)
         }
         // build the waveform
@@ -144,7 +152,7 @@ class VoiceMessageRecorder: VoiceMessageRecorderProtocol {
     func sendVoiceMessage(timelineController: TimelineControllerProtocol,
                           audioConverter: AudioConverterProtocol,
                           inReplyToEventID: String?) async -> Result<Void, VoiceMessageRecorderError> {
-        guard let url = audioRecorder.audioFileURL else {
+        guard let url = recordingURL else {
             return .failure(VoiceMessageRecorderError.missingRecordingFile)
         }
         
@@ -186,6 +194,49 @@ class VoiceMessageRecorder: VoiceMessageRecorderProtocol {
         }
         
         return .success(())
+    }
+    
+    // MARK: - PSST (L2c): trimming
+    
+    /// Cuts the current recording (or its trimmed copy) to `start…end` seconds into a new file, which is then
+    /// previewed, rendered (waveform) and sent instead of the original recording.
+    func psstTrim(start: TimeInterval, end: TimeInterval) async -> Result<(state: AudioPlayerState, url: URL), VoiceMessageRecorderError> {
+        guard let source = recordingURL else {
+            return .failure(.missingRecordingFile)
+        }
+        await stopPlayback()
+        previewAudioPlayer?.reset()
+        
+        let output = source.deletingLastPathComponent().appendingPathComponent("psst-trim-\(UUID().uuidString).m4a")
+        let range = PsstTrimRange(duration: recordingDuration, start: start, end: end)
+        let duration: TimeInterval
+        do {
+            duration = try await Task.detached { try PsstAudioTrimmer.trim(input: source, output: output, range: range) }.value
+        } catch {
+            MXLog.error("PSST lab: trimming the voice message failed: \(error)")
+            return .failure(.previewNotAvailable)
+        }
+        if let previous = psstTrimmedURL {
+            try? FileManager.default.removeItem(at: previous)
+        }
+        psstTrimmedURL = output
+        psstTrimmedDuration = duration
+        
+        let state = AudioPlayerState(id: .recorderPreview, title: L10n.commonVoiceMessage, duration: duration, waveform: EstimatedWaveform(data: []))
+        previewAudioPlayerState = state
+        if previewAudioPlayer == nil {
+            previewAudioPlayer = mediaPlayerProvider.player
+        }
+        mediaPlayerProvider.register(audioPlayerState: state)
+        return .success((state: state, url: output))
+    }
+    
+    private func psstResetTrim() {
+        if let psstTrimmedURL {
+            try? FileManager.default.removeItem(at: psstTrimmedURL)
+        }
+        psstTrimmedURL = nil
+        psstTrimmedDuration = nil
     }
     
     // MARK: - Private

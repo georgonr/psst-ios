@@ -513,6 +513,8 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
             actionsSubject.send(.voiceMessage(.scrubPlayback(scrubbing: scrubbing)))
         case .seekPlayback(let progress):
             actionsSubject.send(.voiceMessage(.seekPlayback(progress: progress)))
+        case .psstTrim(let start, let end): // PSST (L2c)
+            actionsSubject.send(.voiceMessage(.psstTrim(start: start, end: end)))
         case .send:
             break
         }

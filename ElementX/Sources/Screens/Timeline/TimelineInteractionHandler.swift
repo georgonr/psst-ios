@@ -7,6 +7,7 @@
 //
 
 import Combine
+import PsstContent
 import UIKit
 
 enum TimelineInteractionHandlerAction {
@@ -418,6 +419,20 @@ class TimelineInteractionHandler {
             MXLog.error("failed to send the voice message. \(error)")
             actionsSubject.send(.composer(action: .setMode(mode: .previewVoiceMessage(state: audioPlayerState, waveform: .url(recordingURL), isUploading: false))))
             actionsSubject.send(.displayErrorToast(L10n.errorFailedUploadingVoiceMessage))
+        }
+    }
+    
+    /// PSST (L2c): psst lab — trims the recorded voice message and shows the trimmed preview.
+    func psstTrimVoiceMessage(start: TimeInterval, end: TimeInterval) async {
+        guard let recorder = voiceMessageRecorder as? VoiceMessageRecorder else {
+            return
+        }
+        switch await recorder.psstTrim(start: start, end: end) {
+        case .success(let result):
+            actionsSubject.send(.composer(action: .setMode(mode: .previewVoiceMessage(state: result.state, waveform: .url(result.url), isUploading: false))))
+        case .failure(let error):
+            MXLog.error("PSST lab: failed to trim the voice message. \(error)")
+            actionsSubject.send(.displayErrorToast(psstContentTr("psst_voice_trim_failed")))
         }
     }
     

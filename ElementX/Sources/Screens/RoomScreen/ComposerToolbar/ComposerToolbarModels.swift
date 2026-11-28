@@ -21,6 +21,8 @@ enum ComposerToolbarVoiceMessageAction {
     case scrubPlayback(scrubbing: Bool)
     case seekPlayback(progress: Double)
     case send(inReplyToEventID: String?)
+    /// PSST (L2c): psst lab — keep only `start…end` (seconds) of the recorded voice message.
+    case psstTrim(start: TimeInterval, end: TimeInterval)
 }
 
 enum ComposerToolbarViewModelAction {
@@ -65,6 +67,9 @@ enum ComposerAttachmentType {
     case file
     case location
     case poll
+    // PSST (L2c): psst lab
+    case psstChecklist
+    case psstRoundVideo
 }
 
 struct ComposerToolbarViewState: BindableState {

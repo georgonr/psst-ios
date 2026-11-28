@@ -1,0 +1,58 @@
+/* PSST (L2c): texty obsahu psst lab. {app} = názov aplikácie (psst / psst lab), dopĺňa psstContentTr. */
+"psst_common_cancel" = "Zrušiť";
+
+/* Kontrolné zoznamy */
+"psst_checklist" = "Zoznam úloh";
+"psst_checklist_new" = "Nový zoznam úloh";
+"psst_checklist_untitled" = "Zoznam úloh";
+"psst_checklist_progress" = "%1$@/%2$@";
+"psst_checklist_add_item" = "Pridať položku";
+"psst_checklist_add" = "Pridať";
+"psst_checklist_item_placeholder" = "Položka";
+"psst_checklist_remove_item" = "Odstrániť položku";
+"psst_checklist_title_header" = "Názov";
+"psst_checklist_title_placeholder" = "Napr. Nákup";
+"psst_checklist_items_header" = "Položky";
+"psst_checklist_allow_others" = "Ostatní môžu pridávať položky";
+"psst_checklist_allow_others_footer_on" = "Každý v rozhovore môže položky odškrtávať aj pridávať nové.";
+"psst_checklist_allow_others_footer_off" = "Každý v rozhovore môže položky odškrtávať, nové môžete pridávať len vy.";
+"psst_checklist_create" = "Vytvoriť";
+"psst_checklist_ticked_by" = "✓ %1$@, %2$@";
+"psst_checklist_added_by" = "pridal(a) %1$@";
+"psst_checklist_a11y_done" = "hotové";
+"psst_checklist_a11y_open" = "nehotové";
+"psst_checklist_send_failed" = "Zoznam úloh sa nepodarilo odoslať.";
+
+/* Okrúhle videosprávy */
+"psst_round_video" = "Okrúhla videospráva";
+"psst_round_video_new" = "Okrúhla videospráva";
+"psst_round_video_hold_hint" = "Podržaním tlačidla nahrávate (najviac %1$@ s), pustením nahrávanie ukončíte.";
+"psst_round_video_recording" = "Nahráva sa %1$@ / %2$@";
+"psst_round_video_processing" = "Pripravuje sa video…";
+"psst_round_video_preview" = "Ukážka (%1$@). Odošlite ju alebo nahrajte znova.";
+"psst_round_video_failed" = "Video sa nepodarilo pripraviť.";
+"psst_round_video_camera_unavailable" = "Kamera nie je dostupná";
+"psst_round_video_permission_denied" = "V Nastaveniach povoľte aplikácii %1$@ prístup ku kamere a mikrofónu.";
+"psst_round_video_retake" = "Nahrať znova";
+"psst_round_video_send" = "Odoslať";
+"psst_round_video_record_a11y" = "Nahrávať (podržte)";
+"psst_round_video_too_large" = "Video je väčšie, než server povoľuje.";
+"psst_round_video_send_failed" = "Okrúhlu videosprávu sa nepodarilo odoslať.";
+
+/* Strihanie hlasovej správy */
+"psst_voice_trim_title" = "Orezať hlasovú správu";
+"psst_voice_trim_hint" = "Posunutím úchytov ponecháte len časť, ktorú chcete odoslať.";
+"psst_voice_trim_length" = "Dĺžka %1$@";
+"psst_voice_trim_play" = "Prehrať výber";
+"psst_voice_trim_stop" = "Zastaviť";
+"psst_voice_trim_apply" = "Orezať";
+"psst_voice_trim_start_a11y" = "Začiatok výberu";
+"psst_voice_trim_end_a11y" = "Koniec výberu";
+"psst_voice_trim_failed" = "Hlasovú správu sa nepodarilo orezať.";
+
+/* Ukážkové údaje galérie */
+"psst_gallery_checklist_title" = "Víkendový výlet";
+"psst_gallery_item_1" = "Stan";
+"psst_gallery_item_2" = "Spacie vaky";
+"psst_gallery_item_3" = "Lístky na vlak";
+"psst_gallery_item_4" = "Opaľovací krém";
