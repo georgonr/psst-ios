@@ -103,7 +103,7 @@ targets:
           fetch,
           processing,
           voip,
-          location
+          bluetooth-central # PSST (L1/L2): psst lab — LoRa radio while locked; NO background location in the lab
         ]
         # PSST: task identifiers renamed to the psst bundle id, must match AppSettings.
         BGTaskSchedulerPermittedIdentifiers: [
@@ -124,17 +124,9 @@ targets:
     entitlements:
       path: ElementX.entitlements
       properties:
-        aps-environment: development
-        # PSST: Element's domains replaced. Universal links only work once app.psst.pro serves an
-        # apple-app-site-association file listing <TEAM_ID>.eu.macet.psst (see docs/decisions/ios.md).
-        com.apple.developer.associated-domains:
-        - applinks:app.psst.pro
-        - applinks:psst.pro # PSST (D111): psst links https://psst.pro/u/… and /r/… (AASA on psst.pro)
-        # - applinks:localhost?mode=developer # developer mode only works with https (but self-signed is fine).
-        com.apple.developer.usernotifications.communication: true
+        # PSST (L1/L2): psst lab — no push (Sygnal knows only eu.macet.psst), no universal links (psst.pro lists only
+        # psst), no Communication Notifications, no App Group (nothing shared with psst).
         com.apple.security.app-sandbox: true
-        com.apple.security.application-groups:
-        - $(APP_GROUP_IDENTIFIER) # PSST: classic app group removed
         com.apple.security.network.client: true
         keychain-access-groups:
         - $(KEYCHAIN_ACCESS_GROUP_IDENTIFIER) # PSST: classic keychain group removed
@@ -231,8 +223,8 @@ targets:
         fi
 
     dependencies:
-    - target: NSE
-    - target: ShareExtension
+    # PSST (L1/L2): psst lab ships without the notification service and share extensions (they need the App Group and
+    # push); their sources stay in the project for the unit tests.
     - target: MatrixRustSDKMocks
     # PSST (D99): LoRa / Meshtastic (optional feature)
     - package: PsstLab

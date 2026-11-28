@@ -87,7 +87,7 @@
 		<string>fetch</string>
 		<string>processing</string>
 		<string>voip</string>
-		<string>location</string>
+		<string>bluetooth-central</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>
