@@ -88,6 +88,9 @@ packages:
   # PSST (D111): psst links (https://psst.pro/u/…, /r/…) — builder and parser, tested with `swift test`
   PsstLinks:
     path: Components/PsstLinks
+  # PSST (L2c): psst lab — round video messages, voice message trimming, checklists
+  PsstContent:
+    path: Components/PsstContent
   AnalyticsEvents:
     url: https://github.com/matrix-org/matrix-analytics-events
     exactVersion: 0.38.0

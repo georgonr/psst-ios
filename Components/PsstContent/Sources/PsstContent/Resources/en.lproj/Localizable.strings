@@ -21,6 +21,7 @@
 "psst_checklist_added_by" = "added by %1$@";
 "psst_checklist_a11y_done" = "done";
 "psst_checklist_a11y_open" = "not done";
+"psst_checklist_send_failed" = "The checklist could not be sent.";
 
 /* Round video messages */
 "psst_round_video" = "Round video";

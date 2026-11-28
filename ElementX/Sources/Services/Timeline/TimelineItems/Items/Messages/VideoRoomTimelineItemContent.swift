@@ -21,4 +21,6 @@ nonisolated struct VideoRoomTimelineItemContent: Hashable {
     
     var blurhash: String?
     var contentType: UTType?
+    /// PSST (L2c): psst lab — round video message (MSC4546 `circle` / `eu.macet.psst.round_video`).
+    var psstIsRound = false
 }

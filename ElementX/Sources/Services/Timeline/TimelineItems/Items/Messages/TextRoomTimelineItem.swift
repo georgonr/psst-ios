@@ -7,6 +7,7 @@
 //
 
 import Algorithms
+import PsstContent
 import UIKit
 
 nonisolated struct TextRoomTimelineItem: TextBasedRoomTimelineItem, Equatable {
@@ -22,6 +23,10 @@ nonisolated struct TextRoomTimelineItem: TextBasedRoomTimelineItem, Equatable {
     let content: TextRoomTimelineItemContent
     
     var properties = RoomTimelineItemProperties()
+    
+    /// PSST (L2c): psst lab — set when the message is a checklist (`eu.macet.psst.checklist`); its tick / add
+    /// reactions are aggregated here and removed from `properties.reactions`.
+    var psstChecklist: PsstChecklistState?
     
     var body: String {
         content.body

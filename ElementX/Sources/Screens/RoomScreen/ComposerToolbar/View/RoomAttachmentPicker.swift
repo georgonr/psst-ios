@@ -7,6 +7,7 @@
 //
 
 import Compound
+import PsstContent
 import SwiftUI
 import WysiwygComposer
 
@@ -43,6 +44,19 @@ struct RoomAttachmentPicker: View {
                 Label(L10n.screenRoomAttachmentSourcePoll, icon: \.polls)
             }
             .accessibilityIdentifier(A11yIdentifiers.roomScreen.attachmentPickerPoll)
+            
+            // PSST (L2c): psst lab — checklist and round video message
+            Button {
+                context.send(viewAction: .attach(.psstChecklist))
+            } label: {
+                Label(psstContentTr("psst_checklist"), systemImage: "checklist")
+            }
+            
+            Button {
+                context.send(viewAction: .attach(.psstRoundVideo))
+            } label: {
+                Label(psstContentTr("psst_round_video"), systemImage: "video.circle")
+            }
             
             if context.viewState.isLocationSharingEnabled {
                 Button {

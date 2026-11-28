@@ -9,6 +9,7 @@
 import Combine
 import Compound
 import MatrixRustSDK
+import PsstContent
 import SwiftUI
 import WysiwygComposer
 
@@ -313,14 +314,22 @@ struct ComposerToolbar: View {
     }
     
     private func voiceMessagePreviewComposer(audioPlayerState: AudioPlayerState, waveform: WaveformSource) -> some View {
-        VoiceMessagePreviewComposer(playerState: audioPlayerState, waveform: waveform) {
-            context.send(viewAction: .voiceMessage(.startPlayback))
-        } onPause: {
-            context.send(viewAction: .voiceMessage(.pausePlayback))
-        } onSeek: { progress in
-            context.send(viewAction: .voiceMessage(.seekPlayback(progress: progress)))
-        } onScrubbing: { isScrubbing in
-            context.send(viewAction: .voiceMessage(.scrubPlayback(scrubbing: isScrubbing)))
+        HStack(spacing: 0) {
+            VoiceMessagePreviewComposer(playerState: audioPlayerState, waveform: waveform) {
+                context.send(viewAction: .voiceMessage(.startPlayback))
+            } onPause: {
+                context.send(viewAction: .voiceMessage(.pausePlayback))
+            } onSeek: { progress in
+                context.send(viewAction: .voiceMessage(.seekPlayback(progress: progress)))
+            } onScrubbing: { isScrubbing in
+                context.send(viewAction: .voiceMessage(.scrubPlayback(scrubbing: isScrubbing)))
+            }
+            // PSST (L2c): psst lab — trim the recording before sending
+            if case .url(let url) = waveform {
+                PsstVoiceTrimButton(url: url) { range in
+                    context.send(viewAction: .voiceMessage(.psstTrim(start: range.start, end: range.end)))
+                }
+            }
         }
     }
 }

@@ -8,7 +8,8 @@ import Testing
     /// App-target files of L2c that use psstContentTr.
     static let appFiles = [
         "../../ElementX/Sources/Other/PsstContent/PsstContentGlue.swift",
-        "../../ElementX/Sources/Screens/RoomScreen/ComposerToolbar/View/RoomAttachmentPicker.swift"
+        "../../ElementX/Sources/Screens/RoomScreen/ComposerToolbar/View/RoomAttachmentPicker.swift",
+        "../../ElementX/Sources/Screens/Timeline/TimelineInteractionHandler.swift"
     ]
 
     func table(_ lang: String) throws -> [String: String] {
@@ -45,6 +46,7 @@ import Testing
             for m in re.matches(in: s, range: NSRange(s.startIndex..., in: s)) { used.insert(String(s[Range(m.range(at: 1), in: s)!])) }
         }
         #expect(used.count > 40)
+        for file in Self.appFiles { #expect(FileManager.default.fileExists(atPath: Self.root.appendingPathComponent(file).path), "missing \(file)") }
         #expect(used.subtracting(en.keys).isEmpty, "missing: \(used.subtracting(en.keys).sorted())")
         #expect(psstContentTr("psst_checklist_progress", 2, 5) == "2/5")
     }

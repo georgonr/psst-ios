@@ -21,6 +21,7 @@
 "psst_checklist_added_by" = "pridal(a) %1$@";
 "psst_checklist_a11y_done" = "hotové";
 "psst_checklist_a11y_open" = "nehotové";
+"psst_checklist_send_failed" = "Zoznam úloh sa nepodarilo odoslať.";
 
 /* Okrúhle videosprávy */
 "psst_round_video" = "Okrúhla videospráva";
