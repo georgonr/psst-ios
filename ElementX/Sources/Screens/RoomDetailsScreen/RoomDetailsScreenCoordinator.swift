@@ -43,6 +43,7 @@ final class RoomDetailsScreenCoordinator: CoordinatorProtocol {
     /// PSST (D95, D96)
     private let psstPrivacy: PsstRoomPrivacySettingsModel?
     private let psstLab: PsstLabLoRaLinkModel? // PSST (L1)
+    private let psstRooms: PsstRoomsDetailsModel? // PSST (L2-A): channel info, topics toggle
     
     private let actionsSubject: PassthroughSubject<RoomDetailsScreenCoordinatorAction, Never> = .init()
     private var cancellables = Set<AnyCancellable>()
@@ -55,6 +56,7 @@ final class RoomDetailsScreenCoordinator: CoordinatorProtocol {
         isSpace = parameters.roomProxy.infoPublisher.value.isSpace
         psstPrivacy = isSpace ? nil : PsstRoomPrivacySettingsModel(roomProxy: parameters.roomProxy)
         psstLab = isSpace ? nil : PsstLabLoRaLinkModel(roomProxy: parameters.roomProxy)
+        psstRooms = isSpace ? nil : PsstRoomsDetailsModel(roomProxy: parameters.roomProxy, notificationSettings: parameters.notificationSettings)
         viewModel = RoomDetailsScreenViewModel(roomProxy: parameters.roomProxy,
                                                userSession: parameters.userSession,
                                                analyticsService: parameters.analyticsService,
@@ -116,7 +118,7 @@ final class RoomDetailsScreenCoordinator: CoordinatorProtocol {
         if isSpace {
             AnyView(SpaceSettingsScreen(context: viewModel.context))
         } else {
-            AnyView(RoomDetailsScreen(context: viewModel.context, psstPrivacy: psstPrivacy, psstLab: psstLab))
+            AnyView(RoomDetailsScreen(context: viewModel.context, psstPrivacy: psstPrivacy, psstLab: psstLab, psstRooms: psstRooms))
         }
     }
 }

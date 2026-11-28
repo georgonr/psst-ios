@@ -73,7 +73,7 @@ public struct PsstChannelPostFooterHost: View {
             PsstChannelPostFooterView(summary: feed.summary(for: post.eventID)) {
                 feed.openComments(for: post)
             }
-            .padding(.top, 4)
+            .padding(5)
         }
     }
 }
@@ -254,6 +254,110 @@ public struct PsstChannelCommentsView: View {
                     .textSelection(.enabled)
             }
             .padding(.vertical, 2)
+        }
+    }
+}
+
+/// Presents the comments sheet of the feed's opened post. Put it in a `.background` of the room screen so that the
+/// room screen's identity doesn't change when the feed appears.
+public struct PsstChannelCommentsHost: View {
+    @ObservedObject var feed: PsstChannelFeed
+
+    public init(feed: PsstChannelFeed) {
+        self.feed = feed
+    }
+
+    public var body: some View {
+        Color.clear
+            .sheet(item: $feed.openedPost) { post in
+                PsstChannelCommentsSheet(post: post, feed: feed)
+            }
+    }
+}
+
+/// Keeps the comments view model alive while the sheet is shown.
+struct PsstChannelCommentsSheet: View {
+    @StateObject private var model: PsstChannelCommentsViewModel
+    let feed: PsstChannelFeed
+
+    init(post: PsstChannelPost, feed: PsstChannelFeed) {
+        _model = StateObject(wrappedValue: PsstChannelCommentsViewModel(post: post, feed: feed))
+        self.feed = feed
+    }
+
+    var body: some View {
+        PsstChannelCommentsView(model: model) { feed.openedPost = nil }
+    }
+}
+
+/// Above the timeline of a discussion room: which channel it belongs to.
+public struct PsstDiscussionBanner: View {
+    let channelRoomID: String
+    let openChannel: ((String) -> Void)?
+
+    public init(channelRoomID: String, openChannel: ((String) -> Void)?) {
+        self.channelRoomID = channelRoomID
+        self.openChannel = openChannel
+    }
+
+    public var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "bubble.left.and.bubble.right.fill")
+                .foregroundStyle(Color.accentColor)
+            Text(roomsTr("discussion_banner"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            if let openChannel {
+                Button(roomsTr("discussion_banner_open")) { openChannel(channelRoomID) }
+                    .font(.footnote.weight(.medium))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(.bar)
+    }
+}
+
+/// Everything psst lab shows above a room timeline (channel banner, discussion banner, topic tabs).
+public struct PsstRoomTopBar: View {
+    let feed: PsstChannelFeed?
+    let canPostInChannel: Bool
+    let discussionOfChannel: String?
+    let topics: PsstTopicsViewModel?
+    let openRoom: ((String) -> Void)?
+
+    public init(feed: PsstChannelFeed?, canPostInChannel: Bool, discussionOfChannel: String?, topics: PsstTopicsViewModel?,
+                openRoom: ((String) -> Void)?) {
+        self.feed = feed
+        self.canPostInChannel = canPostInChannel
+        self.discussionOfChannel = discussionOfChannel
+        self.topics = topics
+        self.openRoom = openRoom
+    }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            if let feed {
+                PsstChannelBanner(feed: feed, canPost: canPostInChannel)
+            } else if let discussionOfChannel {
+                PsstDiscussionBanner(channelRoomID: discussionOfChannel, openChannel: openRoom)
+            }
+            if let topics {
+                TopicsIfEnabled(model: topics)
+            }
+        }
+    }
+
+    private struct TopicsIfEnabled: View {
+        @ObservedObject var model: PsstTopicsViewModel
+
+        var body: some View {
+            if model.isEnabled {
+                PsstTopicsBar(model: model)
+            }
         }
     }
 }

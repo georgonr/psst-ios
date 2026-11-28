@@ -16,6 +16,8 @@ struct RoomDetailsScreen: View {
     var psstPrivacy: PsstRoomPrivacySettingsModel?
     /// PSST (L1): psst lab — LoRa link with the DM contact.
     var psstLab: PsstLabLoRaLinkModel?
+    /// PSST (L2-A): psst lab — channel info (members, link, mute) and the topics toggle.
+    var psstRooms: PsstRoomsDetailsModel?
     
     @State private var isTopicExpanded = false
     
@@ -44,6 +46,10 @@ struct RoomDetailsScreen: View {
             
             if let psstLab, let recipient = context.viewState.dmRecipientInfo?.member {
                 PsstLabLoRaSection(model: psstLab, recipientID: recipient.id)
+            }
+            
+            if let psstRooms {
+                PsstRoomsDetailsSections(model: psstRooms)
             }
             
             securitySection

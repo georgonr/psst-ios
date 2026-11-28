@@ -3,7 +3,8 @@
 import Combine
 import Foundation
 
-/// Cancels an observation when released or cancelled.
+/// Cancels an observation.
+@MainActor
 public protocol PsstCancellable: AnyObject {
     func cancel()
 }

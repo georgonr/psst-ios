@@ -78,6 +78,9 @@
 "topics_settings_toggle" = "Show topics as tabs";
 "topics_settings_footer" = "Threads of this group are shown as topics above the messages. Only admins can turn this on or off.";
 
+"discussion_banner" = "Comments on the posts of a channel.";
+"discussion_banner_open" = "Open channel";
+
 /* Room list */
 "kind_channel" = "Channel";
 "kind_discussion" = "Channel discussion";

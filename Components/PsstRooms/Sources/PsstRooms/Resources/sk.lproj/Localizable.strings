@@ -78,6 +78,9 @@
 "topics_settings_toggle" = "Zobraziť témy ako karty";
 "topics_settings_footer" = "Vlákna tejto skupiny sa zobrazia ako témy nad správami. Zapnúť alebo vypnúť ich môžu iba správcovia.";
 
+"discussion_banner" = "Komentáre k príspevkom kanála.";
+"discussion_banner_open" = "Otvoriť kanál";
+
 /* Zoznam miestností */
 "kind_channel" = "Kanál";
 "kind_discussion" = "Diskusia ku kanálu";

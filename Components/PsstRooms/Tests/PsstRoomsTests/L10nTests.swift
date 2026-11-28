@@ -45,6 +45,13 @@ import Testing
         #expect(roomsTr("channel_comments_count", 3).contains("3"))
     }
 
+    /// The app recognises anchors in the discussion timeline by this prefix before parsing their JSON.
+    @Test func anchorBodiesStartWithTheSpeechBalloonInEveryLanguage() throws {
+        for lang in ["en", "sk"] {
+            #expect(try table(lang)["channel_anchor_body"]?.hasPrefix("💬") == true, "\(lang)")
+        }
+    }
+
     @Test func slovakIsNotEnglish() throws {
         let en = try table("en"), sk = try table("sk")
         let same = en.filter { sk[$0.key] == $0.value && $0.value.count > 3 }.map(\.key)

@@ -858,6 +858,19 @@ extension JoinedRoomProxy: PsstRoomStateAccess {
     }
 }
 
+// MARK: - PSST (L2-A): psst lab channels and topics — raw events with their event ID
+
+extension JoinedRoomProxy: PsstRoomRawEventSending {
+    func psstSendRawReturningEventID(eventType: String, contentJSON: String) async -> String? {
+        do {
+            return try await room.sendRaw(eventType: eventType, content: contentJSON, requestConfigOverride: nil)
+        } catch {
+            MXLog.error("PSST lab: failed sending \(eventType): \(error)")
+            return nil
+        }
+    }
+}
+
 private nonisolated final class PsstRoomStateEventsListener: RoomStateEventsListener {
     private let handler: @Sendable ([RoomStateEvent]) -> Void
     

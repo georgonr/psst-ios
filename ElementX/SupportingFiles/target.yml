@@ -233,6 +233,8 @@ targets:
       product: PsstMesh
     # PSST (D111): psst links
     - package: PsstLinks
+    # PSST (L2-A): psst lab — channels and topics
+    - package: PsstRooms
     - package: MatrixRustSDK
       embed: true
     - package: Compound
