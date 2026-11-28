@@ -7,12 +7,15 @@
 //
 
 import Compound
+import PsstOrganize
 import Sentry
 import SwiftUI
 
 struct HomeScreenContent: View {
     @ObservedObject var context: HomeScreenViewModel.Context
     let scrollViewAdapter: ScrollViewAdapter
+    /// PSST (L2-B): folder tabs and the pinned Saved room.
+    @ObservedObject var psstFolders = PsstOrganizeSession.shared.folders
     
     @State private var topSectionHeight: CGFloat = 0
     
@@ -118,6 +121,8 @@ struct HomeScreenContent: View {
         if context.viewState.shouldShowFilters || context.viewState.shouldShowBanner {
             VStack(spacing: 0) {
                 if context.viewState.shouldShowFilters {
+                    PsstFolderTabsView(model: psstFolders)
+                    
                     RoomListFiltersView(state: $context.filtersState)
                 }
                 
@@ -125,6 +130,13 @@ struct HomeScreenContent: View {
                     HomeScreenRecoveryKeyConfirmationBanner(state: state, context: context)
                 } else if context.viewState.shouldShowNewSoundBanner {
                     HomeScreenNewSoundBanner { context.send(viewAction: .dismissNewSoundBanner) }
+                }
+                
+                if context.viewState.shouldShowFilters,
+                   PsstOrganizeSession.shared.showsPinnedSaved(isSearching: context.viewState.bindings.isSearchFieldFocused,
+                                                               hasSpaceFilter: context.viewState.selectedSpaceFilter != nil,
+                                                               isFiltering: context.viewState.bindings.filtersState.isFiltering) {
+                    PsstSavedMessagesRow(model: PsstOrganizeSession.shared.saved)
                 }
             }
             .background(Color.compound.bgCanvasDefault)

@@ -223,6 +223,12 @@ class TimelineMediaPreviewController: QLPreviewController {
     }
     
     private func updateBarButtons() {
+        // PSST (L2-B): no share / save button in a room with "no forwarding / saving" on (the bottom bar holds
+        // QuickLook's own share button; the download action is already left out of the details menu).
+        if context.viewState.psstNoForward, let bottomBarItemsContainer, !bottomBarItemsContainer.isHidden {
+            bottomBarItemsContainer.isHidden = true
+        }
+        
         guard let topItem = navigationBar?.topItem else { return }
         
         if #available(iOS 27, *) {

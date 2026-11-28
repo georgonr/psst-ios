@@ -7,6 +7,7 @@
 //
 
 import MatrixRustSDK
+import PsstOrganize
 import UIKit
 import UniformTypeIdentifiers
 
@@ -55,6 +56,15 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         case .state(_, let content):
             if isDM, case .roomCreate = content {
                 return nil
+            }
+            // PSST (L2-B): no forwarding / saving changes.
+            if case .custom(let eventType) = content, eventType == PsstOrganizeEventType.noForward {
+                let sender = eventItemProxy.sender
+                let eventContent = PsstStateContent.contentAndTimestamp(fromEventJSON: eventItemProxy.debugInfo.originalJSON)?.content ?? [:]
+                return buildStateTimelineItem(for: eventItemProxy,
+                                              text: PsstNoForwardContent.timelineText(content: eventContent,
+                                                                                      senderName: sender.disambiguatedDisplayName ?? sender.id),
+                                              isOutgoing: isOutgoing)
             }
             // PSST (D95, D96): disappearing messages / screen protection state changes.
             if case .custom(let eventType) = content, PsstStateEventStrings.isPsstStateEvent(eventType) {

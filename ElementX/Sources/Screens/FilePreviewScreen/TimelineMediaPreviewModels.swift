@@ -76,6 +76,9 @@ struct TimelineMediaPreviewViewState: BindableState {
     /// All of the available actions for the current item.
     var currentItemActions: TimelineItemMenuActions?
     
+    /// PSST (L2-B): the room has "no forwarding / saving" on — QuickLook's share button is hidden too.
+    var psstNoForward = false
+    
     /// A publisher that the view model uses to signal actions to the QLPreviewController.
     let previewControllerDriver = PassthroughSubject<TimelineMediaPreviewDriverAction, Never>()
     

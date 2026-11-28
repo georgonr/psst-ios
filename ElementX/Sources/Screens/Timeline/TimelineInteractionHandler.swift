@@ -7,6 +7,7 @@
 //
 
 import Combine
+import PsstOrganize
 import UIKit
 
 enum TimelineInteractionHandlerAction {
@@ -136,6 +137,12 @@ class TimelineInteractionHandler {
             return
         }
         
+        // PSST (L2-B): "no forwarding / saving" room — the menus hide these, this is the backstop.
+        if action.psstIsRestrictedByNoForward, PsstNoForwardStore.shared.isEnabled(roomProxy.id) {
+            actionsSubject.send(.displayErrorToast(PsstOrganizeL10n.tr("org_nf_blocked")))
+            return
+        }
+        
         guard let timelineItem = timelineController.timelineItems.firstUsingStableID(itemID),
               let eventTimelineItem = timelineItem as? EventBasedTimelineItemProtocol else {
             return
@@ -225,6 +232,15 @@ class TimelineInteractionHandler {
             actionsSubject.send(.viewInRoomTimeline(eventID: eventID))
         case .downloadMedia:
             break // Handled inline in the media preview screen.
+        case .psstSaveToSaved:
+            Task {
+                let saved = await PsstOrganizeSession.shared.save(eventTimelineItem, from: roomProxy, timelineController: timelineController)
+                if saved {
+                    userIndicatorController.submitIndicator(UserIndicator(title: PsstOrganizeL10n.tr("org_saved_done"), icon: \.check))
+                } else {
+                    actionsSubject.send(.displayErrorToast(PsstOrganizeL10n.tr("org_saved_failed")))
+                }
+            }
         case .translate:
             guard let messageTimelineItem = timelineItem as? EventBasedMessageTimelineItemProtocol else { return }
             actionsSubject.send(.showTranslation(text: messageTimelineItem.body))
