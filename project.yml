@@ -85,6 +85,9 @@ packages:
   # PSST (D99): LoRa / Meshtastic layer and UI (shared with the psst lab test app)
   PsstLab:
     path: Components/PsstLab
+  # PSST (D111): psst links (https://psst.pro/u/…, /r/…) — builder and parser, tested with `swift test`
+  PsstLinks:
+    path: Components/PsstLinks
   AnalyticsEvents:
     url: https://github.com/matrix-org/matrix-analytics-events
     exactVersion: 0.38.0
