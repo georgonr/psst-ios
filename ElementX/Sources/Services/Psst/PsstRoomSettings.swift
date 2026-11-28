@@ -181,7 +181,7 @@ nonisolated final class PsstRoomSettingsStore: Sendable {
 
         guard changed else { return }
         persist()
-        NotificationCenter.default.post(name: Self.didChangeNotification, object: roomID)
+        DispatchQueue.main.async { NotificationCenter.default.post(name: Self.didChangeNotification, object: roomID) } // PSST (L2-16): observers are main-actor (Combine .filter before .receive(on:)); apply() also runs on SDK listener threads
     }
 
     private func persist() {
