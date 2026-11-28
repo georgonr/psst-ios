@@ -139,10 +139,15 @@ private struct AppGroupURLParser: URLParser {
     }
 }
 
+/// PSST (D111): psst.pro / www.psst.pro links (https://psst.pro/u/…, /r/…, incl. the fragment form) plus everything
+/// the SDK parses (old permalinks, matrix: URIs), see `PsstPermalinks`.
 private struct MatrixPermalinkParser: URLParser {
     func route(from url: URL) -> AppRoute? {
-        guard let entity = parseMatrixEntityFrom(uri: url.absoluteString) else { return nil }
-        
+        guard let entity = PsstPermalinks.matrixEntity(from: url.absoluteString) else { return nil }
+        return Self.route(from: entity)
+    }
+    
+    static func route(from entity: MatrixEntity) -> AppRoute {
         switch entity.id {
         case .room(let id):
             return .room(roomID: id, via: entity.via)
@@ -158,33 +163,17 @@ private struct MatrixPermalinkParser: URLParser {
     }
 }
 
+/// Element-style web client links (`https://app.psst.pro/#/room/…`, `#/user/…`).
+/// PSST (D111): parsed by PsstLinks instead of rewriting the host for the SDK parser.
 private struct ElementWebURLParser: URLParser {
     let domains: [String]
-    let paths = ["room", "user"]
-    
-    private let permalinkParser = MatrixPermalinkParser()
     
     func route(from url: URL) -> AppRoute? {
-        guard let matrixToURL = buildMatrixToURL(from: url) else { return nil }
-        return permalinkParser.route(from: matrixToURL)
-    }
-    
-    private func buildMatrixToURL(from url: URL) -> URL? {
-        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
-            return url
+        guard let host = url.host, domains.contains(host),
+              let entity = PsstPermalinks.matrixEntity(fromElementWebURL: url.absoluteString, hosts: domains) else {
+            return nil
         }
-        
-        for domain in domains where domain == url.host {
-            components.host = "matrix.to"
-            for path in paths {
-                components.fragment?.replace("/\(path)", with: "")
-            }
-            
-            guard let matrixToURL = components.url else { continue }
-            return matrixToURL
-        }
-        
-        return url
+        return MatrixPermalinkParser.route(from: entity)
     }
 }
 

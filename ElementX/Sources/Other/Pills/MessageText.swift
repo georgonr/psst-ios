@@ -277,7 +277,7 @@ struct MessageText: UIViewRepresentable {
                     return nil
                 }
                 // We don't want to show a URL preview for permalinks
-                let isPermalink = parseMatrixEntityFrom(uri: url.absoluteString) != nil
+                let isPermalink = PsstPermalinks.matrixEntity(from: url.absoluteString) != nil // PSST (D111): also psst.pro
                 return .init(preview: isPermalink ? nil : .default, menu: defaultMenu)
             default:
                 return nil

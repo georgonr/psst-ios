@@ -545,7 +545,7 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
     private func handleSuggestion(_ suggestion: SuggestionItem) {
         switch suggestion.suggestionType {
         case let .user(user):
-            guard let url = try? URL(string: matrixToUserPermalink(userId: user.id)) else {
+            guard let url = PsstPermalinks.composerMentionURL(userID: user.id) else { // PSST (D111): documented mention-href exception (ComposerMentionHref.swift)
                 MXLog.error("Could not build user permalink")
                 return
             }
@@ -572,7 +572,7 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
                 state.bindings.selectedRange = newSelectedRange
             }
         case let .room(room):
-            guard let url = try? URL(string: matrixToRoomAliasPermalink(roomAlias: room.canonicalAlias)) else {
+            guard let url = PsstPermalinks.composerMentionURL(roomAlias: room.canonicalAlias) else { // PSST (D111): documented mention-href exception (ComposerMentionHref.swift)
                 MXLog.error("Could not build alias permalink")
                 return
             }
@@ -673,8 +673,9 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
     }
     
     private func parseUserMentionsMarkdown(_ text: String, callback: (NSRange, URL) -> Void) {
-        // Define the regex pattern
-        let pattern = "\\[(.*?)\\]\\(https://matrix\\.to/#/(@.*?)\\)"
+        // PSST (D111): markdown links to users, whatever the link form (the composer's own mention hrefs,
+        // psst.pro links, matrix: URIs). The pill always gets the composer mention href (see PsstPermalinks).
+        let pattern = "\\[(.*?)\\]\\((\\S+?)\\)"
         
         // Create the regex
         guard let regex = try? NSRegularExpression(pattern: pattern, options: []) else {
@@ -687,16 +688,19 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
         
         // Process each match
         for match in matches.sorted(by: { $0.range.length > $1.range.length }) {
-            // Extract the display name, user ID, and full URL
+            // Extract the display name and the link
             guard match.numberOfRanges == 3 else { continue }
             
-            let userIDRange = match.range(at: 2)
+            let linkRange = match.range(at: 2)
             let fullRange = match.range(at: 0)
             
-            let userID = nsText.substring(with: userIDRange)
-            let fullURLString = "https://matrix.to/#/\(userID)"
+            let link = nsText.substring(with: linkRange)
+            guard let entity = PsstPermalinks.matrixEntity(from: link),
+                  case let .user(userID) = entity.id else {
+                continue
+            }
             
-            if let url = URL(string: fullURLString) {
+            if let url = PsstPermalinks.composerMentionURL(userID: userID) {
                 callback(fullRange, url)
             }
         }

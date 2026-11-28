@@ -52,4 +52,34 @@ struct PermalinkTests {
             MatrixEntity(id: .eventOnRoomAlias(alias: "#roomalias:matrix.org", eventId: "$eventidentifier"),
                          via: ["matrix.org"]))
     }
+    
+    // MARK: - PSST (D111): psst links
+    
+    @Test
+    func psstPermalinksAreBuiltForPsstPro() {
+        #expect(PsstPermalinks.userURL("@alice:psst.pro")?.absoluteString == "https://psst.pro/u/@alice:psst.pro")
+        #expect(PsstPermalinks.roomAliasURL("#general:psst.pro")?.absoluteString == "https://psst.pro/r/%23general:psst.pro")
+        #expect(PsstPermalinks.userURL("This1sN0tV4lid!@#$%^&*()") == nil)
+    }
+    
+    @Test
+    func sdkPermalinksAreConvertedToPsstPro() throws {
+        let roomPermalink = try matrixToRoomAliasPermalink(roomAlias: "#general:psst.pro")
+        #expect(PsstPermalinks.psstURL(convertingSDKPermalink: roomPermalink)?.absoluteString == "https://psst.pro/r/%23general:psst.pro")
+        
+        let userPermalink = try matrixToUserPermalink(userId: "@alice:psst.pro")
+        #expect(PsstPermalinks.psstURL(convertingSDKPermalink: userPermalink)?.absoluteString == "https://psst.pro/u/@alice:psst.pro")
+    }
+    
+    @Test
+    func psstPermalinkDetection() {
+        #expect(PsstPermalinks.matrixEntity(from: "https://psst.pro/u/@bob:psst.pro") == MatrixEntity(id: .user(id: "@bob:psst.pro"), via: []))
+        #expect(PsstPermalinks.matrixEntity(from: "https://psst.pro/r/!room:psst.pro/$event?via=psst.pro")
+            == MatrixEntity(id: .eventOnRoomId(roomId: "!room:psst.pro", eventId: "$event"), via: ["psst.pro"]))
+        #expect(PsstPermalinks.matrixEntity(from: "https://psst.pro/r/#room:psst.pro")
+            == MatrixEntity(id: .roomAlias(alias: "#room:psst.pro"), via: []))
+        // Old links keep working through the SDK parser.
+        #expect(PsstPermalinks.matrixEntity(from: "matrix:u/bob:psst.pro") == MatrixEntity(id: .user(id: "@bob:psst.pro"), via: []))
+        #expect(PsstPermalinks.matrixEntity(from: "https://psst.pro/support") == nil)
+    }
 }

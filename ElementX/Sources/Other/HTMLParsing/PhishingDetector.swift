@@ -63,7 +63,7 @@ nonisolated enum PhishingDetector {
     
     private static func isMatrixUserIDPhishingAttempt(internalURL: URL, identifier: String) -> Bool {
         // if is not a matrix entity then is a phishing attempt
-        guard let internalMatrixEntity = parseMatrixEntityFrom(uri: internalURL.absoluteString) else {
+        guard let internalMatrixEntity = PsstPermalinks.matrixEntity(from: internalURL.absoluteString) /* PSST (D111) */ else {
             return true
         }
         
@@ -80,7 +80,7 @@ nonisolated enum PhishingDetector {
     
     private static func isRoomAliasPhishingAttempt(internalURL: URL, alias: String) -> Bool {
         // if is not a matrix entity then is a phishing attempt
-        guard let internalMatrixEntity = parseMatrixEntityFrom(uri: internalURL.absoluteString) else {
+        guard let internalMatrixEntity = PsstPermalinks.matrixEntity(from: internalURL.absoluteString) /* PSST (D111) */ else {
             return true
         }
         

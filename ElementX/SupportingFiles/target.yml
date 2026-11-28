@@ -129,6 +129,7 @@ targets:
         # apple-app-site-association file listing <TEAM_ID>.eu.macet.psst (see docs/decisions/ios.md).
         com.apple.developer.associated-domains:
         - applinks:app.psst.pro
+        - applinks:psst.pro # PSST (D111): psst links https://psst.pro/u/… and /r/… (AASA on psst.pro)
         # - applinks:localhost?mode=developer # developer mode only works with https (but self-signed is fine).
         com.apple.developer.usernotifications.communication: true
         com.apple.security.app-sandbox: true
@@ -238,6 +239,8 @@ targets:
       product: PsstLabUI
     - package: PsstLab
       product: PsstMesh
+    # PSST (D111): psst links
+    - package: PsstLinks
     - package: MatrixRustSDK
       embed: true
     - package: Compound

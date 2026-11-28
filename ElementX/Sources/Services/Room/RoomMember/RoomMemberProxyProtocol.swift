@@ -37,7 +37,7 @@ nonisolated extension RoomMemberProxyProtocol {
     }
     
     var permalink: URL? {
-        try? URL(string: matrixToUserPermalink(userId: userID))
+        PsstPermalinks.userURL(userID) // PSST (D111): https://psst.pro/u/…
     }
     
     /// The name used for sorting the member alphabetically. This will be the displayname if,

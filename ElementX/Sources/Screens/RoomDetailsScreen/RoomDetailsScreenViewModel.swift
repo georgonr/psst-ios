@@ -83,7 +83,7 @@ class RoomDetailsScreenViewModel: RoomDetailsScreenViewModelType, RoomDetailsScr
             .store(in: &cancellables)
         
         Task {
-            if case let .success(permalinkURL) = await roomProxy.matrixToPermalink() {
+            if case let .success(permalinkURL) = await roomProxy.permalink() {
                 state.permalink = permalinkURL
             }
         }

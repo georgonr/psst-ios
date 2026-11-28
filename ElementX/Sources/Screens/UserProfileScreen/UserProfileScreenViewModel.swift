@@ -90,7 +90,7 @@ class UserProfileScreenViewModel: UserProfileScreenViewModelType, UserProfileScr
         switch await profileResult {
         case .success(let userProfile):
             state.userProfile = userProfile
-            state.permalink = (try? matrixToUserPermalink(userId: state.userID)).flatMap(URL.init(string:))
+            state.permalink = PsstPermalinks.userURL(state.userID) // PSST (D111): https://psst.pro/u/…
             
             switch userSession.clientProxy.directRoomForUserID(userProfile.id) {
             case .success(let roomID):

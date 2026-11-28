@@ -128,8 +128,8 @@ extension JoinedRoomProxyMock {
         
         elementCallWidgetDriverDeviceIDReturnValue = widgetDriver
         
-        matrixToPermalinkReturnValue = .success(.homeDirectory)
-        matrixToEventPermalinkReturnValue = .success(.homeDirectory)
+        permalinkReturnValue = .success(.homeDirectory)
+        eventPermalinkReturnValue = .success(.homeDirectory)
         loadDraftThreadRootEventIDReturnValue = .success(nil)
         clearDraftThreadRootEventIDReturnValue = .success(())
         sendTypingNotificationIsTypingReturnValue = .success(())

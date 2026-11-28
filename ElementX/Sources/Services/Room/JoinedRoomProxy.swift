@@ -645,12 +645,14 @@ class JoinedRoomProxy: JoinedRoomProxyProtocol {
     
     // MARK: - Permalinks
     
-    func matrixToPermalink() async -> Result<URL, RoomProxyError> {
+    // PSST (D111): the SDK computes the permalink (alias, or room ID with the via servers); it is returned as the
+    // psst.pro link (https://psst.pro/r/…), never as the SDK's own permalink format.
+    func permalink() async -> Result<URL, RoomProxyError> {
         do {
             let urlString = try await room.matrixToPermalink()
             
-            guard let url = URL(string: urlString) else {
-                MXLog.error("Failed creating permalink for roomID: \(id), invalid permalink URL string: \(urlString)")
+            guard let url = PsstPermalinks.psstURL(convertingSDKPermalink: urlString) else {
+                MXLog.error("Failed creating permalink for roomID: \(id), invalid permalink URL string")
                 return .failure(.invalidURL)
             }
             
@@ -661,12 +663,12 @@ class JoinedRoomProxy: JoinedRoomProxyProtocol {
         }
     }
     
-    func matrixToEventPermalink(_ eventID: String) async -> Result<URL, RoomProxyError> {
+    func eventPermalink(_ eventID: String) async -> Result<URL, RoomProxyError> {
         do {
             let urlString = try await room.matrixToEventPermalink(eventId: eventID)
             
-            guard let url = URL(string: urlString) else {
-                MXLog.error("Failed creating permalink for eventID: \(eventID), invalid permalink URL string: \(urlString)")
+            guard let url = PsstPermalinks.psstURL(convertingSDKPermalink: urlString) else {
+                MXLog.error("Failed creating permalink for eventID: \(eventID), invalid permalink URL string")
                 return .failure(.invalidURL)
             }
             

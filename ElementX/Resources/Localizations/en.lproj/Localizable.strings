@@ -516,7 +516,7 @@
 "error_unknown" = "Sorry, an error occurred";
 "error.account_already_logged_in" = "You’re already signed in as %1$@.";
 "invite_friends_rich_title" = "🔐️ Join me on %1$@";
-"invite_friends_text" = "Hey, talk to me on %1$@: %2$@";
+"invite_friends_text" = "Hi, let's talk on %1$@: %2$@";
 "leave_conversation_alert_subtitle" = "Are you sure that you want to leave this conversation? This conversation is not public and you won't be able to rejoin without an invite.";
 "leave_room_alert_empty_subtitle" = "Are you sure that you want to leave this room? You're the only person here. If you leave, no one will be able to join in the future, including you.";
 "leave_room_alert_private_subtitle" = "Are you sure that you want to leave this room? This room is not public and you won't be able to rejoin without an invite.";

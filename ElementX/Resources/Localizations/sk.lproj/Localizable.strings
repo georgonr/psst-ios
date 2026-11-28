@@ -516,7 +516,7 @@
 "error_unknown" = "Prepáčte, vyskytla sa chyba";
 "error.account_already_logged_in" = "Už ste prihlásený/á na tomto zariadení ako %1$@ .";
 "invite_friends_rich_title" = "🔐️ Pripojte sa ku mne na %1$@";
-"invite_friends_text" = "Ahoj, porozprávajte sa so mnou na %1$@: %2$@";
+"invite_friends_text" = "Ahoj, porozprávajme sa na %1$@: %2$@";
 "leave_conversation_alert_subtitle" = "Ste si istí, že chcete opustiť konverzáciu?";
 "leave_room_alert_empty_subtitle" = "Ste si istí, že chcete opustiť túto miestnosť? Ste tu jediná osoba. Ak odídete, nikto sa do nej nebude môcť v budúcnosti pripojiť, vrátane vás.";
 "leave_room_alert_private_subtitle" = "Ste si istí, že chcete opustiť túto miestnosť? Táto miestnosť nie je verejná a bez pozvania sa do nej nebudete môcť vrátiť.";

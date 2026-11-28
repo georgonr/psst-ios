@@ -88,4 +88,48 @@ struct AppRouteURLParserTests {
         
         #expect(route == .userProfile(userID: id))
     }
+    
+    // MARK: - PSST (D111): psst links
+    
+    @Test
+    func psstUserURL() throws {
+        let url = try #require(URL(string: "https://psst.pro/u/@alice:psst.pro"))
+        #expect(appRouteURLParser.route(from: url) == .userProfile(userID: "@alice:psst.pro"))
+    }
+    
+    @Test
+    func psstRoomAliasURL() throws {
+        let url = try #require(URL(string: "https://psst.pro/r/%23general:psst.pro"))
+        #expect(appRouteURLParser.route(from: url) == .roomAlias("#general:psst.pro"))
+    }
+    
+    @Test
+    func psstRoomAliasFragmentFormURL() throws {
+        let url = try #require(URL(string: "https://www.psst.pro/r/#general:psst.pro"))
+        #expect(appRouteURLParser.route(from: url) == .roomAlias("#general:psst.pro"))
+    }
+    
+    @Test
+    func psstRoomIDURL() throws {
+        let url = try #require(URL(string: "https://psst.pro/r/!AbCd:psst.pro?via=psst.pro"))
+        #expect(appRouteURLParser.route(from: url) == .room(roomID: "!AbCd:psst.pro", via: ["psst.pro"]))
+    }
+    
+    @Test
+    func psstEventURL() throws {
+        let url = try #require(URL(string: "https://psst.pro/r/!AbCd:psst.pro/$evtId?via=psst.pro"))
+        #expect(appRouteURLParser.route(from: url) == .event(eventID: "$evtId", roomID: "!AbCd:psst.pro", via: ["psst.pro"]))
+    }
+    
+    @Test
+    func psstWebClientRoomURL() throws {
+        let url = try #require(URL(string: "https://app.psst.pro/#/room/!AbCd:psst.pro"))
+        #expect(appRouteURLParser.route(from: url) == .room(roomID: "!AbCd:psst.pro", via: []))
+    }
+    
+    @Test
+    func psstOtherPagesAreNotRoutes() throws {
+        let url = try #require(URL(string: "https://psst.pro/support"))
+        #expect(appRouteURLParser.route(from: url) == nil)
+    }
 }

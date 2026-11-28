@@ -1194,7 +1194,7 @@ internal nonisolated enum L10n {
   internal static func inviteFriendsRichTitle(_ p1: Any) -> String {
     return L10n.tr("Localizable", "invite_friends_rich_title", String(describing: p1))
   }
-  /// Hey, talk to me on %1$@: %2$@
+  /// Hi, let's talk on %1$@: %2$@
   internal static func inviteFriendsText(_ p1: Any, _ p2: Any) -> String {
     return L10n.tr("Localizable", "invite_friends_text", String(describing: p1), String(describing: p2))
   }

@@ -411,8 +411,7 @@ nonisolated struct AttributedStringBuilder: AttributedStringBuilderProtocol {
             case .atRoom:
                 attributedString.addAttribute(.MatrixAllUsersMention, value: true, range: match.range)
             case .roomAlias(let alias):
-                if let urlString = try? matrixToRoomAliasPermalink(roomAlias: alias),
-                   let url = URL(string: urlString) {
+                if let url = PsstPermalinks.roomAliasURL(alias) { // PSST (D111): psst.pro link
                     attributedString.addAttribute(.link, value: url, range: match.range)
                 }
             case .matrixURI(let uri):
@@ -431,7 +430,7 @@ nonisolated struct AttributedStringBuilder: AttributedStringBuilderProtocol {
         attributedString.enumerateAttribute(.link, in: .init(location: 0, length: attributedString.length), options: []) { value, range, _ in
             if value != nil,
                let url = value as? URL,
-               let matrixEntity = parseMatrixEntityFrom(uri: url.absoluteString) {
+               let matrixEntity = PsstPermalinks.matrixEntity(from: url.absoluteString) { // PSST (D111): also psst.pro
                 switch matrixEntity.id {
                 case .user(let userID):
                     mentionBuilder.handleUserMention(for: attributedString, in: range, url: url, userID: userID, userDisplayName: nil)
@@ -517,7 +516,7 @@ private nonisolated struct TextParsingMatch {
     var link: URL? {
         switch type {
         case .userID(let identifier):
-            return try? URL(string: matrixToUserPermalink(userId: identifier))
+            return PsstPermalinks.userURL(identifier) // PSST (D111): psst.pro link
         case .link(let urlString):
             return URL(string: urlString)
         default:
