@@ -9,6 +9,7 @@
 import Combine
 import Foundation
 import MatrixRustSDK
+import PsstContacts
 
 class RoomSummaryProvider: RoomSummaryProviderProtocol {
     private let roomListService: RoomListServiceProtocol
@@ -106,6 +107,8 @@ class RoomSummaryProvider: RoomSummaryProviderProtocol {
         setupVisibleRangeObservers()
         
         setupNotificationSettingsSubscription()
+        
+        psstSetupNicknamesSubscription()
     }
     
     deinit {
@@ -158,7 +161,12 @@ class RoomSummaryProvider: RoomSummaryProviderProtocol {
         case .excludeAll:
             _ = listUpdatesSubscriptionResult?.controller().setFilter(kind: .none)
         case let .search(query):
-            let filters = nameFilter(for: query) + baseFilter
+            var filters = nameFilter(for: query) + baseFilter
+            // PSST (L2-F): DMs whose other person has a matching custom name (only known on this device).
+            let psstDirectRoomIDs = PsstNicknameStore.shared.directRoomIDs(matchingSearch: query)
+            if !psstDirectRoomIDs.isEmpty {
+                filters = [.any(filters: [.all(filters: nameFilter(for: query)), .identifiers(identifiers: Array(psstDirectRoomIDs))])] + baseFilter
+            }
             _ = listUpdatesSubscriptionResult?.controller().setFilter(kind: .all(filters: filters))
         case .rooms(let roomIDs, let filters):
             var rustFilters = filters.map(\.rustFilter) + baseFilter
@@ -378,7 +386,9 @@ class RoomSummaryProvider: RoomSummaryProviderProtocol {
                            id: roomInfo.id,
                            joinRequestType: joinRequestType,
                            isJoined: roomInfo.membership == .joined,
-                           name: roomInfo.displayName ?? roomInfo.id,
+                           name: PsstNicknameStore.shared.roomName(roomID: roomInfo.id, isDM: roomInfo.isDm, rawName: roomInfo.rawName, // PSST (L2-F)
+                                                                   heroIDs: roomInfo.heroes.map(\.userId),
+                                                                   computedName: roomInfo.displayName) ?? roomInfo.id,
                            isDirect: roomInfo.isDirect,
                            isSpace: roomInfo.isSpace,
                            avatarURL: roomInfo.avatarUrl.flatMap(URL.init(string:)),
@@ -500,5 +510,21 @@ extension RoomSummaryProviderState {
         case .loaded(let maximumNumberOfRooms):
             self = .loaded(totalNumberOfRooms: UInt(maximumNumberOfRooms ?? 0))
         }
+    }
+}
+
+// MARK: - PSST (L2-F): custom contact names
+
+extension RoomSummaryProvider {
+    /// DM names and last-message senders use my custom names: rebuild the summaries when they change.
+    fileprivate func psstSetupNicknamesSubscription() {
+        NotificationCenter.default.publisher(for: PsstNicknameStore.didChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                Task { await self.rebuildRoomSummaries() }
+            }
+            .store(in: &cancellables)
     }
 }

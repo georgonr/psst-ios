@@ -8,6 +8,7 @@
 
 import Foundation
 import MatrixRustSDK
+import PsstContacts
 
 nonisolated struct RoomInfoProxy: RoomInfoProxyProtocol {
     let roomInfo: RoomInfo
@@ -22,7 +23,14 @@ nonisolated struct RoomInfoProxy: RoomInfoProxyProtocol {
         roomInfo.creators ?? []
     }
     
+    /// PSST (L2-F): a 1:1 DM without its own name shows my custom name of the other person (PsstContacts) — room
+    /// header, details, calls (CallKit caller name). `psstSDKDisplayName` is the name everybody sees.
     var displayName: String? {
+        PsstNicknameStore.shared.roomName(roomID: roomInfo.id, isDM: roomInfo.isDm, rawName: roomInfo.rawName,
+                                          heroIDs: roomInfo.heroes.map(\.userId), computedName: roomInfo.displayName)
+    }
+    
+    var psstSDKDisplayName: String? {
         roomInfo.displayName
     }
     

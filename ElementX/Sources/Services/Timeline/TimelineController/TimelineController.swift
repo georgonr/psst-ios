@@ -10,6 +10,7 @@ import Combine
 import Foundation
 import IntentsUI
 import MatrixRustSDK
+import PsstContacts
 import UIKit
 
 class TimelineController: TimelineControllerProtocol {
@@ -510,6 +511,7 @@ class TimelineController: TimelineControllerProtocol {
         callbacks.send(.isLive(activeTimelineItemProvider.kind == liveTimelineItemProvider.kind))
         
         let contentSizeChangePublisher = NotificationCenter.default.publisher(for: UIContentSizeCategory.didChangeNotification)
+            .merge(with: NotificationCenter.default.publisher(for: PsstNicknameStore.didChangeNotification)) // PSST (L2-F): rebuild with custom names (posted on main)
         let timelineUpdates = activeTimelineItemProvider.updatePublisher.merge(with: contentSizeChangePublisher.compactMap { [weak self] _ in
             guard let activeTimelineProvider = self?.activeTimelineItemProvider else {
                 return nil

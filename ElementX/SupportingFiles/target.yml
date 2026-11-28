@@ -241,6 +241,8 @@ targets:
     - package: PsstRooms
     # PSST (L2-D): psst lab tools
     - package: PsstTools
+    # PSST (L2-F): psst lab — custom contact names
+    - package: PsstContacts
     - package: MatrixRustSDK
       embed: true
     - package: Compound
