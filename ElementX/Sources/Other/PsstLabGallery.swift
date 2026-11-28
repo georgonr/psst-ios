@@ -39,6 +39,7 @@ enum PsstLabGallery {
         }
         try? FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
         try? data.write(to: documents.appendingPathComponent("psst-gallery.json"), options: .atomic)
+        print("PSST gallery: \(list.count) screens written to \(documents.path)")
     }
 }
 

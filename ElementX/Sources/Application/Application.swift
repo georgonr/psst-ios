@@ -19,6 +19,11 @@ struct Application: App {
     private var appCoordinator: AppCoordinatorProtocol!
     
     init() {
+        // PSST (L2): psst lab gallery — write the screen list right away (CI reads it from Documents)
+        if PsstLabGallery.requestedID != nil {
+            PsstLabGallery.writeList()
+        }
+        
         if ProcessInfo.isRunningUITests {
             appCoordinator = UITestsAppCoordinator(appDelegate: appDelegate)
         } else if ProcessInfo.isRunningUnitTests {
