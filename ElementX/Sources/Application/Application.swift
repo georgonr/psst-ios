@@ -24,7 +24,11 @@ struct Application: App {
             PsstLabGallery.writeList()
         }
         
-        if ProcessInfo.isRunningUITests {
+        if PsstLabGallery.requestedID != nil {
+            // PSST (L2): the gallery needs no account, sync or app lock (an unsigned simulator build has no keychain
+            // access, which would show the lock screen over the gallery)
+            appCoordinator = UnitTestsAppCoordinator(appDelegate: appDelegate)
+        } else if ProcessInfo.isRunningUITests {
             appCoordinator = UITestsAppCoordinator(appDelegate: appDelegate)
         } else if ProcessInfo.isRunningUnitTests {
             appCoordinator = UnitTestsAppCoordinator(appDelegate: appDelegate)
