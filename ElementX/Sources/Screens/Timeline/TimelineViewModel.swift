@@ -128,6 +128,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         setupDirectRoomSubscriptionsIfNeeded()
         setupPsstDisappearingMessages()
         setupPsstNoForward()
+        setupPsstHistory()
         
         state.audioPlayerStateProvider = { [weak self] itemID -> AudioPlayerState? in
             guard let self else {
@@ -506,7 +507,9 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
                     if !updatedItems.isEmpty {
                         analyticsService.signpost.finishTransaction(.openRoom)
                     }
-                case .paginationState(let paginationState):
+                case .paginationState(let sdkPaginationState):
+                    psstSDKPaginationState = sdkPaginationState // PSST (L2-E)
+                    let paginationState = psstHistoryPaginationState(sdkPaginationState)
                     if state.timelineState.paginationState != paginationState {
                         state.timelineState.paginationState = paginationState
                     }
@@ -924,7 +927,9 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
     /// Number of messages hidden by the last build, to rebuild only when another one expires.
     private var psstHiddenItemCount = 0
     
-    private func psstVisibleTimelineItems(_ items: [RoomTimelineItemProtocol]) -> [RoomTimelineItemProtocol] {
+    private func psstVisibleTimelineItems(_ unclearedItems: [RoomTimelineItemProtocol]) -> [RoomTimelineItemProtocol] {
+        // PSST (L2-E): psst lab — nothing up to the room's "Clear history" cutoff is shown.
+        let items = psstHistoryVisibleItems(unclearedItems)
         guard let maxLifetime = PsstRoomSettingsStore.shared.maxLifetime(for: roomProxy.id) else {
             psstHiddenItemCount = 0
             return items
@@ -964,6 +969,44 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
                 }
             }
             .store(in: &cancellables)
+    }
+    
+    // MARK: - PSST (L2-E): psst lab — clear history (see PsstHistoryGlue.swift)
+    
+    /// Whether the loaded items already reach the cutoff: paginating further back would only load hidden history.
+    private var psstHistoryReachesCutoff = false
+    /// The pagination state as the SDK last reported it (before the cutoff override).
+    private var psstSDKPaginationState: TimelinePaginationState?
+    
+    private func psstHistoryVisibleItems(_ items: [RoomTimelineItemProtocol]) -> [RoomTimelineItemProtocol] {
+        let result = PsstHistoryTimeline.visibleItems(items, roomID: roomProxy.id)
+        psstHistoryReachesCutoff = result.reachesCutoff
+        let paginationState = psstHistoryPaginationState(psstSDKPaginationState ?? state.timelineState.paginationState)
+        if state.timelineState.paginationState != paginationState {
+            state.timelineState.paginationState = paginationState
+        }
+        return result.items
+    }
+    
+    private func psstHistoryPaginationState(_ paginationState: TimelinePaginationState) -> TimelinePaginationState {
+        guard psstHistoryReachesCutoff, paginationState.backward != .endReached else { return paginationState }
+        return TimelinePaginationState(backward: .endReached, forward: paginationState.forward)
+    }
+    
+    private func setupPsstHistory() {
+        let roomID = roomProxy.id
+        psstSDKPaginationState = timelineController.paginationState
+        // Posted on the main thread; received on main before filtering anyway (Swift 6 main-actor closures).
+        NotificationCenter.default.publisher(for: PsstHistoryTimeline.didChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .filter { ($0.object as? String) == roomID }
+            .sink { [weak self] _ in
+                guard let self else { return }
+                buildTimelineViews(timelineItems: timelineController.timelineItems)
+            }
+            .store(in: &cancellables)
+        // Cleared on another device: the room account data marker is read whenever the room is opened.
+        PsstHistoryGlue.refresh(roomID: roomID, userID: roomProxy.ownUserID)
     }
     
     // MARK: - PSST (L2-B): no forwarding / saving, saved room

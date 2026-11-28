@@ -100,6 +100,9 @@ packages:
   # PSST (L2-D): psst lab tools — scheduled messages, GIFs, local search (`swift test`)
   PsstTools:
     path: Components/PsstTools
+  # PSST (L2-E): psst lab — clear chat history without leaving (`swift test`)
+  PsstHistory:
+    path: Components/PsstHistory
   AnalyticsEvents:
     url: https://github.com/matrix-org/matrix-analytics-events
     exactVersion: 0.38.0

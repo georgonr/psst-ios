@@ -64,6 +64,11 @@ struct RoomDetailsScreen: View {
                 PsstToolsRoomSection(roomID: context.viewState.details.id, engine: engine)
             }
             
+            // PSST (L2-E): psst lab — clear history without leaving the chat (not for spaces)
+            if psstPrivacy != nil {
+                PsstHistoryRoomSection(roomID: context.viewState.details.id)
+            }
+            
             securitySection
             
             if let recipient = context.viewState.dmRecipientInfo?.member {

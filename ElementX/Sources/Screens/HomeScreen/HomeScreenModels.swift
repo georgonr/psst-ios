@@ -301,7 +301,8 @@ extension HomeScreenRoom {
                   isHighlighted: isHighlighted,
                   isFavourite: summary.isFavourite,
                   timestamp: summary.lastMessageDate?.formattedMinimal(),
-                  lastMessage: summary.lastMessage,
+                  lastMessage: PsstHistoryTimeline.lastMessage(roomID: roomID, lastMessageDate: summary.lastMessageDate,
+                                                               lastMessage: summary.lastMessage), // PSST (L2-E): cleared history
                   lastMessageState: summary.homeScreenLastMessageState,
                   avatar: summary.avatar,
                   statusEmoji: summary.statusEmoji,

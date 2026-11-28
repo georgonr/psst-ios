@@ -204,7 +204,8 @@ struct LeaveRoomAlertItem: AlertProtocol {
     var subtitle: String {
         switch state {
         case .empty: return L10n.leaveRoomAlertEmptySubtitle
-        case .private: return isDM ? L10n.leaveConversationAlertSubtitle : L10n.leaveRoomAlertPrivateSubtitle
+        case .private: // PSST (L2-E): psst lab — coming back needs a new invite; Clear history keeps the chat
+            return (isDM ? L10n.leaveConversationAlertSubtitle : L10n.leaveRoomAlertPrivateSubtitle) + "\n\n" + PsstHistoryTimeline.leaveWarning
         case .public: return L10n.leaveRoomAlertSubtitle
         }
     }

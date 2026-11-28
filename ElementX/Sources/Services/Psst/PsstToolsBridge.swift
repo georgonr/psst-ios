@@ -247,6 +247,8 @@ nonisolated enum PsstToolsSearchIndexing {
         }
         let items = itemProxies.compactMap { proxy -> SearchFeedItem? in
             guard case .event(let event) = proxy else { return nil }
+            // PSST (L2-E): history cleared in this chat ("Clear history") is never indexed again.
+            if PsstHistoryTimeline.isCleared(roomID: roomID, timestamp: event.timestamp) { return nil }
             return item(for: event, roomID: roomID, roomName: roomName)
         }
         SearchIndexFeeder.shared.feed(accountID: accountID, items: items)

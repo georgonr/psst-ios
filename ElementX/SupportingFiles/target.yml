@@ -241,6 +241,8 @@ targets:
     - package: PsstRooms
     # PSST (L2-D): psst lab tools
     - package: PsstTools
+    # PSST (L2-E): psst lab — clear history
+    - package: PsstHistory
     - package: MatrixRustSDK
       embed: true
     - package: Compound

@@ -6,6 +6,7 @@
 // Please see LICENSE files in the repository root for full details.
 //
 
+import PsstHistory
 import SwiftUI
 
 struct HomeScreenRoomList: View {
@@ -39,6 +40,7 @@ struct HomeScreenRoomList: View {
                                    isSelected: isSelected,
                                    mediaProvider: context.mediaProvider,
                                    action: context.send)
+                    .psstClearHistorySwipe { PsstHistoryRouter.shared.presentClearHistory(roomID: room.id) } // PSST (L2-E)
                     .simultaneousGesture(TapGesture(count: 2).onEnded {
                         context.send(viewAction: .detachRoom(roomIdentifier: room.id))
                     })
@@ -91,6 +93,13 @@ struct HomeScreenRoomList: View {
                             } label: {
                                 Label(L10n.actionReportRoom, icon: \.chatProblem)
                             }
+                        }
+                        
+                        // PSST (L2-E): psst lab — clear history without leaving
+                        Button(role: .destructive) {
+                            PsstHistoryRouter.shared.presentClearHistory(roomID: room.id)
+                        } label: {
+                            Label(PsstHistoryTexts.action, icon: \.delete)
                         }
                         
                         Button(role: .destructive) {

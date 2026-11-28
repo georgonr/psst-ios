@@ -175,6 +175,13 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
         
         setupPsstOrganize()
         
+        // PSST (L2-E): psst lab — room list previews hide cleared history (cutoffs also arrive from other devices)
+        NotificationCenter.default.publisher(for: PsstHistoryTimeline.didChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .debounce(for: .milliseconds(200), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updateRooms() }
+            .store(in: &cancellables)
+        
         setupRoomListSubscriptions()
         
         updateRooms()

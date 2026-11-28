@@ -71,6 +71,7 @@ class ChatsTabFlowCoordinator: FlowCoordinatorProtocol {
         PsstToolsBridge.shared.register(navigationSplitCoordinator, userSession: flowParameters.userSession) { [weak self] roomID, eventID in
             self?.handleAppRoute(.event(eventID: eventID, roomID: roomID, via: []), animated: true)
         }
+        PsstHistoryRouter.shared.register(navigationSplitCoordinator, clientProxy: flowParameters.userSession.clientProxy) // PSST (L2-E)
         setupObservers()
     }
     

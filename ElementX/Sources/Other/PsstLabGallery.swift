@@ -12,6 +12,7 @@
 
 import Foundation
 import PsstContent
+import PsstHistory
 import PsstOrganize
 import PsstRooms
 import PsstTools
@@ -28,6 +29,7 @@ enum PsstLabGallery {
     @MainActor
     static var screens: [(id: String, title: String, view: AnyView)] {
         PsstRoomsGallery.screens + PsstOrganizeGallery.screens + PsstContentGallery.screens + PsstToolsGallery.screens
+            + PsstHistoryGallery.screens
     }
 
     @MainActor
