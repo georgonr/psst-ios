@@ -70,6 +70,8 @@ enum ComposerAttachmentType {
     // PSST (L2c): psst lab
     case psstChecklist
     case psstRoundVideo
+    case psstGIF // PSST (L2-D)
+    case psstSchedule // PSST (L2-D)
 }
 
 struct ComposerToolbarViewState: BindableState {

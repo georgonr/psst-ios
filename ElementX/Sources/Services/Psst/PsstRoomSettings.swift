@@ -228,6 +228,11 @@ nonisolated final class PsstStateFetcher: Sendable {
         providers.withLock { $0[userID] = provider }
     }
 
+    /// PSST (L2-D): the current homeserver URL and access token (MSC4140 delayed events, GIF proxy).
+    func session(userID: String) -> (homeserverURL: String, accessToken: String)? {
+        providers.withLock { $0[userID] }?()
+    }
+
     enum FetchResult: Sendable {
         /// The state content as JSON.
         case content(String)

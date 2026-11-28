@@ -406,6 +406,12 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             PsstContentPresenter.presentRoundVideoRecorder(timeline: roomProxy.timeline, clientProxy: userSession.clientProxy) { [weak self] message in
                 self?.displayErrorToast(message)
             }
+        case .psstGIF: // PSST (L2-D): the GIF goes through the normal media upload preview (encrypted m.image)
+            PsstToolsBridge.shared.presentGIFPicker { [weak self] url in
+                self?.actionsSubject.send(.displayMediaUploadPreviewScreen(mediaURLs: [url]))
+            }
+        case .psstSchedule: // PSST (L2-D)
+            PsstToolsBridge.shared.presentScheduleSheet(roomProxy: roomProxy)
         }
     }
     
