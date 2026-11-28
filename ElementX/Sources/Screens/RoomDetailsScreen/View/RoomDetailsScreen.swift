@@ -19,6 +19,8 @@ struct RoomDetailsScreen: View {
     var psstLab: PsstLabLoRaLinkModel?
     /// PSST (L2-B): no forwarding / saving (admins change it, everybody sees it).
     var psstNoForward: PsstNoForwardSettingModel?
+    /// PSST (L2-A): psst lab — channel info (members, link, mute) and the topics toggle.
+    var psstRooms: PsstRoomsDetailsModel?
     
     @State private var isTopicExpanded = false
     
@@ -51,6 +53,10 @@ struct RoomDetailsScreen: View {
             
             if let psstLab, let recipient = context.viewState.dmRecipientInfo?.member {
                 PsstLabLoRaSection(model: psstLab, recipientID: recipient.id)
+            }
+            
+            if let psstRooms {
+                PsstRoomsDetailsSections(model: psstRooms)
             }
             
             securitySection

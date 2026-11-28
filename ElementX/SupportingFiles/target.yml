@@ -237,6 +237,8 @@ targets:
     - package: PsstContent
     # PSST (L2-B): folders, saved messages, no forwarding
     - package: PsstOrganize
+    # PSST (L2-A): psst lab — channels and topics
+    - package: PsstRooms
     - package: MatrixRustSDK
       embed: true
     - package: Compound

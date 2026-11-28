@@ -94,6 +94,9 @@ packages:
   # PSST (L2-B): psst lab — folders, saved messages, no forwarding; tested with `swift test`
   PsstOrganize:
     path: Components/PsstOrganize
+  # PSST (L2-A): psst lab — channels and topics as tabs (logic, views, gallery; tested with `swift test`)
+  PsstRooms:
+    path: Components/PsstRooms
   AnalyticsEvents:
     url: https://github.com/matrix-org/matrix-analytics-events
     exactVersion: 0.38.0

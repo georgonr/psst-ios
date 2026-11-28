@@ -91,6 +91,11 @@ struct HomeScreen: View {
             .accessibilityLabel("LoRa")
         }
         
+        // PSST (L2-A): psst lab — new channel
+        ToolbarItem(placement: .primaryAction) {
+            PsstRoomsNewChannelButton()
+        }
+        
         ToolbarItem(placement: .primaryAction) {
             if #available(iOS 26, *) {
                 newRoomButton

@@ -15,6 +15,8 @@ struct RoomScreen: View {
     @ObservedObject private var context: RoomScreenViewModelType.Context
     @ObservedObject private var timelineContext: TimelineViewModelType.Context
     let composerToolbar: ComposerToolbar
+    /// PSST (L2-A): psst lab channels and topic tabs (nil in previews).
+    var psstRooms: PsstRoomsScreenSession?
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
     
     enum MarkAsReadSource {
@@ -96,6 +98,7 @@ struct RoomScreen: View {
                     }
                 }
             }
+            .psstRooms(psstRooms) // PSST (L2-A): channel / discussion banner, topic tabs, comments sheet
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 0) {
                     RoomScreenFooterView(details: context.viewState.footerDetails,

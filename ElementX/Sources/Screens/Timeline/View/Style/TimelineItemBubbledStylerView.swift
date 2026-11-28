@@ -7,6 +7,7 @@
 //
 
 import Compound
+import PsstRooms
 import SwiftUI
 
 struct TimelineItemBubbledStylerView<Content: View>: View {
@@ -204,6 +205,17 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
                 }
                 .padding(5)
                 .accessibilityHidden(isMessageSelectionActive)
+            }
+            
+            // PSST (L2-A): psst lab channels — comments and reactions of the post (from the linked discussion room);
+            // renders nothing outside channels.
+            if context.viewState.timelineKind == .live, let eventID = timelineItem.id.eventID {
+                PsstChannelPostFooterHost(roomID: context.viewState.roomID,
+                                          post: PsstChannelPost(eventID: eventID,
+                                                                senderName: timelineItem.sender.displayName ?? timelineItem.sender.id,
+                                                                body: timelineItem.body,
+                                                                timestamp: timelineItem.timestamp))
+                    .accessibilityHidden(isMessageSelectionActive)
             }
         }
     }
