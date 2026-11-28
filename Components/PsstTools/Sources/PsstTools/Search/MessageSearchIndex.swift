@@ -134,6 +134,17 @@ public final class MessageSearchIndex: MessageSearching, @unchecked Sendable {
         }
     }
 
+    /// PSST (L2-E): removes a room's messages up to and including `timestampMilliseconds` (origin_server_ts) —
+    /// "Clear history" in that chat.
+    public func removeRoom(_ roomID: String, upTo timestampMilliseconds: UInt64) {
+        lock.withLock {
+            guard let statement = prepare("DELETE FROM messages WHERE room_id = ? AND ts <= ?") else { return }
+            bind(statement, [roomID, Int64(clamping: timestampMilliseconds)])
+            sqlite3_step(statement)
+            sqlite3_finalize(statement)
+        }
+    }
+
     public func wipe() {
         lock.withLock {
             _ = try? executeLocked("DELETE FROM messages; INSERT INTO messages_fts(messages_fts) VALUES ('rebuild'); VACUUM;")

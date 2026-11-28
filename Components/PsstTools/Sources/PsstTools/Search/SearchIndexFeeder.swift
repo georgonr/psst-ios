@@ -84,6 +84,14 @@ public final class SearchIndexFeeder: @unchecked Sendable {
         }
     }
 
+    /// PSST (L2-E): "Clear history" — removes the room's messages up to the cutoff (ms). Newer ones stay.
+    public func removeRoom(accountID: String, roomID: String, upTo timestampMilliseconds: UInt64) {
+        queue.async { [self] in
+            openLocked(accountID)?.removeRoom(roomID, upTo: timestampMilliseconds)
+            written[accountID] = [:]
+        }
+    }
+
     /// Waits until everything fed so far is written (tests, backfill progress).
     public func flush() {
         queue.sync {}

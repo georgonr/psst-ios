@@ -180,3 +180,25 @@ func indexWithMockData() throws -> MessageSearchIndex {
         #expect(index.count() == 9)
     }
 }
+
+/// PSST (L2-E): "Clear history" removes the chat's rows up to the cutoff, newer ones and other chats stay.
+@Suite struct ClearHistoryIndexRemovalTests {
+    @Test func removeRoomUpToCutoffKeepsNewerMessagesAndOtherRooms() throws {
+        let index = try MessageSearchIndex(url: nil)
+        let base = Date(timeIntervalSince1970: 1_800_000_000)
+        func message(_ id: String, _ room: String, _ secondsAfterBase: Double) -> IndexedMessage {
+            IndexedMessage(eventID: id, roomID: room, roomName: "R", senderID: "@a:psst.pro", senderName: "A",
+                           timestamp: base.addingTimeInterval(secondsAfterBase), kind: .text, body: "sprava \(id)")
+        }
+        index.upsert([message("$old1", "!r:psst.pro", -60), message("$cut", "!r:psst.pro", 0),
+                      message("$new", "!r:psst.pro", 1), message("$other", "!o:psst.pro", -60)])
+        let feeder = SearchIndexFeeder(makeIndex: { _ in index })
+        feeder.removeRoom(accountID: "@a", roomID: "!r:psst.pro", upTo: UInt64(base.timeIntervalSince1970 * 1000))
+        feeder.flush()
+        #expect(!index.contains(eventID: "$old1"))
+        #expect(!index.contains(eventID: "$cut"))
+        #expect(index.contains(eventID: "$new"))
+        #expect(index.contains(eventID: "$other"))
+        #expect(index.count() == 2)
+    }
+}
