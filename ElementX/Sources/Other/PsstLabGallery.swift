@@ -11,6 +11,7 @@
 // Only reacts to the launch argument; a normal start never sees it.
 
 import Foundation
+import PsstContacts
 import PsstContent
 import PsstHistory
 import PsstOrganize
@@ -30,6 +31,7 @@ enum PsstLabGallery {
     static var screens: [(id: String, title: String, view: AnyView)] {
         PsstRoomsGallery.screens + PsstOrganizeGallery.screens + PsstContentGallery.screens + PsstToolsGallery.screens
             + PsstHistoryGallery.screens
+            + PsstContactsGallery.screens
     }
 
     @MainActor

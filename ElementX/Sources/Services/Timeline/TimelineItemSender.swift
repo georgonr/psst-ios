@@ -7,6 +7,7 @@
 //
 
 import MatrixRustSDK
+import PsstContacts
 import SwiftUI
 
 nonisolated struct TimelineItemSender: Identifiable, Hashable {
@@ -33,14 +34,16 @@ nonisolated struct TimelineItemSender: Identifiable, Hashable {
     init(senderID: String, senderProfile: ProfileDetails) {
         switch senderProfile {
         case let .ready(displayName, isDisplayNameAmbiguous, avatarURL, status, call):
+            // PSST (L2-F): my custom name for this person (PsstContacts) — timeline, replies, threads, room list, search.
+            let shownName = PsstNicknameStore.shared.displayName(for: senderID, original: displayName)
             self.init(id: senderID,
-                      displayName: displayName,
-                      isDisplayNameAmbiguous: isDisplayNameAmbiguous,
+                      displayName: shownName,
+                      isDisplayNameAmbiguous: shownName == displayName ? isDisplayNameAmbiguous : false,
                       avatarURL: avatarURL.flatMap(URL.init(string:)),
                       status: .init(rustStatus: status, rustCall: call))
         default:
             self.init(id: senderID,
-                      displayName: nil,
+                      displayName: PsstNicknameStore.shared.nickname(for: senderID), // PSST (L2-F)
                       isDisplayNameAmbiguous: false,
                       avatarURL: nil)
         }

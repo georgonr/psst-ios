@@ -9,6 +9,7 @@
 import AnalyticsEvents
 import Combine
 import MatrixRustSDK
+import PsstContacts
 import PsstOrganize
 import SwiftUI
 
@@ -174,6 +175,7 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
             .store(in: &cancellables)
         
         setupPsstOrganize()
+        PsstContactsSession.shared.configure(clientProxy: userSession.clientProxy) // PSST (L2-F): custom contact names
         
         // PSST (L2-E): psst lab — room list previews hide cleared history (cutoffs also arrive from other devices)
         NotificationCenter.default.publisher(for: PsstHistoryTimeline.didChangeNotification)
@@ -427,7 +429,8 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
                                                                              isFiltering: state.bindings.filtersState.isFiltering)
             ? PsstOrganizeSession.shared.pinnedSavedRoomID : nil
         
-        for summary in roomSummaryProvider.roomListPublisher.value where summary.id != pinnedSavedRoomID {
+        // PSST (L2-F): the private room holding the encrypted custom names is never listed.
+        for summary in roomSummaryProvider.roomListPublisher.value where summary.id != pinnedSavedRoomID && !PsstNicknameStore.shared.isPrivateStoreRoom(summary.id) {
             let room = HomeScreenRoom(summary: summary,
                                       showAllActivity: userSettings.account.showAllRoomListActivity,
                                       seenInvites: seenInvites)

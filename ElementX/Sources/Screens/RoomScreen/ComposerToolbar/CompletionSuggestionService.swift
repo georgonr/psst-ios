@@ -94,12 +94,16 @@ final class CompletionSuggestionService: CompletionSuggestionServiceProtocol {
                                     ownUserID: String) -> [SuggestionItem] {
         var membersSuggestion = members
             .compactMap { member -> SuggestionItem? in
+                // PSST (L2-F): the mention text goes into the sent message — use the person's own name, never my
+                // custom name for them (matching works with both).
+                let psstSentName = (member as? RoomMemberProxy)?.psstOriginalDisplayName ?? member.displayName
                 guard member.userID != ownUserID,
                       member.membership == .join,
-                      Self.shouldIncludeMember(userID: member.userID, displayName: member.displayName, searchText: suggestionTrigger.text) else {
+                      Self.shouldIncludeMember(userID: member.userID, displayName: member.displayName, searchText: suggestionTrigger.text)
+                      || Self.shouldIncludeMember(userID: member.userID, displayName: psstSentName, searchText: suggestionTrigger.text) else {
                     return nil
                 }
-                return .init(suggestionType: .user(.init(id: member.userID, displayName: member.displayName, avatarURL: member.avatarURL, status: member.status)),
+                return .init(suggestionType: .user(.init(id: member.userID, displayName: psstSentName, avatarURL: member.avatarURL, status: member.status)),
                              range: suggestionTrigger.range, rawSuggestionText: suggestionTrigger.text)
             }
         

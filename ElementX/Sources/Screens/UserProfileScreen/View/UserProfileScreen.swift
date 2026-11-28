@@ -15,6 +15,12 @@ struct UserProfileScreen: View {
     var body: some View {
         Form {
             headerSection
+            
+            // PSST (L2-F): "Edit name" — my custom name for this person (PsstContactsGlue.swift).
+            if !context.viewState.isOwnUser {
+                PsstContactsProfileSection(userID: context.viewState.userID, shownName: context.viewState.userProfile?.displayName,
+                                           shownNameIsOriginal: true)
+            }
         }
         .compoundList()
         .navigationTitle(L10n.screenRoomMemberDetailsTitle)

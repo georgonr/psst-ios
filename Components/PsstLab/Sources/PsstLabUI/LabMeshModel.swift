@@ -28,6 +28,9 @@ public final class LabMeshModel: ObservableObject {
     /// Set by the app after sign-in (the Matrix user of this phone), used in the card we hand out.
     public var matrixUserID: String?
     public var displayName: String = psstAppName
+    /// PSST (L2-F): my custom name for a linked psst user (Matrix ID → name), set by the app; used in titles and
+    /// in the local LoRa notification.
+    public var matrixNameOverride: ((String) -> String?)?
 
     public init(directory: URL? = nil) {
         let dir = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -134,7 +137,10 @@ public final class LabMeshModel: ObservableObject {
             let name = (ch?.name.isEmpty ?? true) ? (i == 0 ? psstTr("lora_public_channel") : psstTr("lora_channel_n", i)) : ch!.name
             return name
         case .direct(let n):
-            if let p = peer(n) { return p.card.name.isEmpty ? (p.card.matrixUserID ?? MeshNode.userID(n)) : p.card.name }
+            if let p = peer(n) {
+                if let id = p.card.matrixUserID, let custom = matrixNameOverride?(id) { return custom } // PSST (L2-F)
+                return p.card.name.isEmpty ? (p.card.matrixUserID ?? MeshNode.userID(n)) : p.card.name
+            }
             return client.node(n)?.displayName ?? MeshNode.userID(n)
         }
     }

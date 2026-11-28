@@ -8,6 +8,7 @@
 
 import Foundation
 import MatrixRustSDK
+import PsstContacts
 
 final nonisolated class RoomMemberProxy: RoomMemberProxyProtocol {
     private let member: RoomMember
@@ -20,7 +21,13 @@ final nonisolated class RoomMemberProxy: RoomMemberProxyProtocol {
         member.userId
     }
     
+    /// PSST (L2-F): my custom name for this person if I set one (PsstContacts, only on my devices).
     var displayName: String? {
+        PsstNicknameStore.shared.displayName(for: member.userId, original: member.displayName)
+    }
+    
+    /// PSST (L2-F): the name the person chose — for anything that leaves the device (mention text in a message).
+    var psstOriginalDisplayName: String? {
         member.displayName
     }
     
@@ -29,7 +36,9 @@ final nonisolated class RoomMemberProxy: RoomMemberProxyProtocol {
             return nil
         }
         
-        return member.isNameAmbiguous ? "\(displayName) (\(userID))" : displayName
+        // PSST (L2-F): a custom name is unambiguous by choice.
+        let isAmbiguous = member.isNameAmbiguous && displayName == member.displayName
+        return isAmbiguous ? "\(displayName) (\(userID))" : displayName
     }
     
     var avatarURL: URL? {

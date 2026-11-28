@@ -103,6 +103,9 @@ packages:
   # PSST (L2-E): psst lab — clear chat history without leaving (`swift test`)
   PsstHistory:
     path: Components/PsstHistory
+  # PSST (L2-F): psst lab — custom contact names, E2EE-synced (`swift test`)
+  PsstContacts:
+    path: Components/PsstContacts
   AnalyticsEvents:
     url: https://github.com/matrix-org/matrix-analytics-events
     exactVersion: 0.38.0

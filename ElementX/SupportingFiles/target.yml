@@ -243,6 +243,8 @@ targets:
     - package: PsstTools
     # PSST (L2-E): psst lab — clear history
     - package: PsstHistory
+    # PSST (L2-F): psst lab — custom contact names
+    - package: PsstContacts
     - package: MatrixRustSDK
       embed: true
     - package: Compound
