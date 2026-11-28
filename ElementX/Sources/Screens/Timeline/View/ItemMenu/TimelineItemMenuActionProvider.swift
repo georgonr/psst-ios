@@ -19,6 +19,10 @@ struct TimelineItemMenuActionProvider {
     let areThreadsEnabled: Bool
     let timelineKind: TimelineKind
     let emojiProvider: EmojiProviderProtocol
+    /// PSST (L2-B): the room has "no forwarding / saving" on — forward, copy, save and share are left out.
+    var psstNoForward = false
+    /// PSST (L2-B): offer "Save to Saved" (not inside the Saved room itself).
+    var psstOffersSave = false
     
     // swiftlint:disable:next cyclomatic_complexity
     func makeActions() -> TimelineItemMenuActions? {
@@ -63,6 +67,10 @@ struct TimelineItemMenuActionProvider {
         
         if item.isForwardable {
             actions.append(.forward(itemID: item.id))
+            
+            if psstOffersSave {
+                actions.append(.psstSaveToSaved)
+            }
         }
         
         if item.isEditable, canCurrentUserSendMessage {
@@ -140,6 +148,10 @@ struct TimelineItemMenuActionProvider {
         if item.isRedacted {
             actions = actions.filter(\.canAppearInRedacted)
             secondaryActions = secondaryActions.filter(\.canAppearInRedacted)
+        }
+        
+        if psstNoForward {
+            actions = actions.filter { !$0.psstIsRestrictedByNoForward }
         }
         
         let isReactable = timelineKind == .live || timelineKind == .detached || timelineKind.isThread ? item.isReactable : false

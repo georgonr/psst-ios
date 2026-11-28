@@ -7,6 +7,7 @@
 //
 
 import OrderedCollections
+import PsstOrganize
 import SFSafeSymbols
 import SwiftUI
 
@@ -77,6 +78,8 @@ enum TimelineItemMenuAction: Identifiable, Hashable {
     case unpin
     case viewInRoomTimeline
     case downloadMedia
+    /// PSST (L2-B): copy the message into the personal "Saved" room.
+    case psstSaveToSaved
     
     var id: Self {
         self
@@ -190,6 +193,8 @@ enum TimelineItemMenuAction: Identifiable, Hashable {
             Label(L10n.actionViewInTimeline, icon: \.visibilityOn)
         case .downloadMedia:
             Label(L10n.actionDownload, icon: \.downloadIos)
+        case .psstSaveToSaved:
+            Label(PsstOrganizeL10n.tr("org_saved_action"), systemImage: "bookmark")
         }
     }
 }

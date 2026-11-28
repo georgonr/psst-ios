@@ -1571,3 +1571,35 @@ private extension ClientProxyPresence {
         }
     }
 }
+
+// MARK: - PSST (L2-B): account data for folders and saved messages (see PsstOrganizeGlue.swift)
+
+extension ClientProxy: PsstAccountDataAccess {
+    var psstUserID: String {
+        userID
+    }
+    
+    func psstSession() -> (homeserverURL: String, accessToken: String)? {
+        guard let session = try? client.session() else { return nil }
+        return (session.homeserverUrl, session.accessToken)
+    }
+    
+    func psstAccountData(eventType: String) async -> String? {
+        do {
+            return try await client.accountData(eventType: eventType)
+        } catch {
+            MXLog.warning("PSST: failed reading account data \(eventType): \(error)")
+            return nil
+        }
+    }
+    
+    func psstSetAccountData(eventType: String, content: String) async -> Bool {
+        do {
+            try await client.setAccountData(eventType: eventType, content: content)
+            return true
+        } catch {
+            MXLog.error("PSST: failed writing account data \(eventType): \(error)")
+            return false
+        }
+    }
+}

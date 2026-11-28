@@ -91,6 +91,9 @@ packages:
   # PSST (L2c): psst lab — round video messages, voice message trimming, checklists
   PsstContent:
     path: Components/PsstContent
+  # PSST (L2-B): psst lab — folders, saved messages, no forwarding; tested with `swift test`
+  PsstOrganize:
+    path: Components/PsstOrganize
   AnalyticsEvents:
     url: https://github.com/matrix-org/matrix-analytics-events
     exactVersion: 0.38.0

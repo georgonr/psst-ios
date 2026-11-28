@@ -1,0 +1,66 @@
+/* PSST (L2-B): priečinky, uložené správy, zákaz preposielania. {app} = názov aplikácie (psst / psst lab). */
+"org_on" = "Zapnuté";
+"org_off" = "Vypnuté";
+"org_ok" = "OK";
+"org_done" = "Hotovo";
+"org_cancel" = "Zrušiť";
+"org_save" = "Uložiť";
+
+/* Priečinky */
+"org_folder_all" = "Všetky";
+"org_folders_title" = "Priečinky";
+"org_folders_edit" = "Upraviť priečinky";
+"org_folders_my" = "Moje priečinky";
+"org_folders_create" = "Vytvoriť priečinok";
+"org_folders_footer" = "Priečinky triedia rozhovory do kariet nad zoznamom rozhovorov. Synchronizujú sa na všetky vaše zariadenia cez údaje vášho Matrix účtu, v ktorých sú uložené len názvy priečinkov, pravidlá a identifikátory miestností — nikdy nie správy.";
+"org_folders_read_only" = "Tieto priečinky uložila novšia verzia aplikácie {app}. Ak ich chcete zmeniť, aktualizujte aplikáciu.";
+"org_folders_save_failed" = "Priečinky sa nepodarilo uložiť. Skontrolujte pripojenie a skúste to znova.";
+"org_folders_suggested" = "Odporúčané priečinky";
+"org_folders_add" = "Pridať";
+"org_folder_chat_count" = "Rozhovory: %1$@";
+"org_folder_suggest_unread" = "Neprečítané";
+"org_folder_suggest_direct" = "Ľudia";
+"org_folder_suggest_groups" = "Skupiny";
+"org_folder_suggest_channels" = "Kanály";
+
+"org_editor_new" = "Nový priečinok";
+"org_editor_edit" = "Upraviť priečinok";
+"org_editor_name_header" = "Názov priečinka";
+"org_editor_emoji" = "Emoji";
+"org_editor_name" = "Názov, napr. Práca";
+"org_editor_include" = "Zahrnuté rozhovory";
+"org_editor_exclude" = "Vylúčené rozhovory";
+"org_editor_preview" = "Rozhovory v tomto priečinku teraz: %1$@";
+"org_editor_need_name" = "Zadajte názov priečinka.";
+"org_editor_need_rule" = "Zahrňte aspoň jeden typ rozhovorov alebo jeden rozhovor.";
+
+"org_rule_direct" = "Priame rozhovory";
+"org_rule_groups" = "Skupiny";
+"org_rule_channels" = "Kanály";
+"org_rule_include_chats" = "Pridať rozhovory";
+"org_rule_exclude_read" = "Prečítané rozhovory";
+"org_rule_exclude_muted" = "Stlmené rozhovory";
+"org_rule_exclude_chats" = "Vylúčiť rozhovory";
+
+/* Uložené správy */
+"org_saved_title" = "Uložené";
+"org_saved_room_name" = "Uložené";
+"org_saved_room_topic" = "Vaše uložené správy. Členom ste len vy; šifrované end-to-end.";
+"org_saved_pinned" = "Pripnuté";
+"org_saved_create_hint" = "Ťuknutím vytvoríte svoju osobnú miestnosť na uložené správy, šifrovanú end-to-end.";
+"org_saved_empty_hint" = "Správy sem uložíte voľbou „Uložiť“ v ponuke správy.";
+"org_saved_create_failed" = "Miestnosť Uložené sa nepodarilo vytvoriť. Skontrolujte pripojenie a skúste to znova.";
+"org_saved_action" = "Uložiť do Uložených";
+"org_saved_done" = "Uložené";
+"org_saved_failed" = "Správu sa nepodarilo uložiť.";
+"org_saved_attribution" = "%1$@ · %2$@ · %3$@";
+
+/* Zákaz preposielania */
+"org_nf_title" = "Zákaz preposielania a ukladania";
+"org_nf_explanation" = "Keď je zapnutý, {app} všetkým členom skryje preposielanie, kopírovanie, ukladanie a zdieľanie správ v tomto rozhovore. Platí len v aplikáciách {app}: iné Matrix aplikácie ho ignorujú a nezabráni snímkam obrazovky ani fotografovaniu displeja — zapnite aj ochranu obrazovky.";
+"org_nf_admins_only" = "Zmeniť ho môžu len správcovia tohto rozhovoru.";
+"org_nf_failed" = "Nastavenie sa nepodarilo zmeniť.";
+"org_nf_menu_notice" = "Preposielanie, kopírovanie a ukladanie je v tomto rozhovore vypnuté.";
+"org_nf_blocked" = "V tomto rozhovore to nie je povolené.";
+"org_nf_state_on" = "%1$@ zakázal(a) preposielanie a ukladanie správ";
+"org_nf_state_off" = "%1$@ povolil(a) preposielanie a ukladanie správ";

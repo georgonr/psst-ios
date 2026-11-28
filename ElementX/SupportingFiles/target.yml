@@ -235,6 +235,8 @@ targets:
     - package: PsstLinks
     # PSST (L2c): psst lab content (round video, voice trim, checklists)
     - package: PsstContent
+    # PSST (L2-B): folders, saved messages, no forwarding
+    - package: PsstOrganize
     - package: MatrixRustSDK
       embed: true
     - package: Compound

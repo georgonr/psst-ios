@@ -8,6 +8,7 @@
 
 import Compound
 import MatrixRustSDK
+import PsstOrganize
 import SwiftUI
 
 struct RoomDetailsScreen: View {
@@ -16,6 +17,8 @@ struct RoomDetailsScreen: View {
     var psstPrivacy: PsstRoomPrivacySettingsModel?
     /// PSST (L1): psst lab — LoRa link with the DM contact.
     var psstLab: PsstLabLoRaLinkModel?
+    /// PSST (L2-B): no forwarding / saving (admins change it, everybody sees it).
+    var psstNoForward: PsstNoForwardSettingModel?
     
     @State private var isTopicExpanded = false
     
@@ -40,6 +43,10 @@ struct RoomDetailsScreen: View {
             
             if let psstPrivacy {
                 PsstRoomPrivacySection(model: psstPrivacy)
+            }
+            
+            if let psstNoForward {
+                PsstNoForwardSection(model: psstNoForward)
             }
             
             if let psstLab, let recipient = context.viewState.dmRecipientInfo?.member {

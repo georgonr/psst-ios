@@ -140,6 +140,14 @@ struct TimelineViewState: BindableState {
     
     var messageSelection = TimelineMessageSelectionState()
     
+    /// PSST (L2-B): `eu.macet.psst.no_forward` is on for this room.
+    var psstNoForward = false
+    /// PSST (L2-B): this is the user's personal "Saved" room.
+    var psstIsSavedRoom = false
+    var psstOffersSave: Bool {
+        !psstNoForward && !psstIsSavedRoom
+    }
+    
     let hasPredecessor: Bool
     
     /// The `pinnedEventIDs` are used only to determine if an item is already pinned or not.

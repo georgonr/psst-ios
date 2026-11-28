@@ -7,6 +7,7 @@
 //
 
 import Compound
+import PsstOrganize
 import SwiftUI
 
 struct TimelineItemMenu: View {
@@ -49,6 +50,10 @@ struct TimelineItemMenu: View {
                     }
                     
                     viewsForActions(actions.secondaryActions)
+                    
+                    if context.viewState.psstNoForward { // PSST (L2-B)
+                        PsstNoForwardMenuNotice()
+                    }
                 }
             }
         }

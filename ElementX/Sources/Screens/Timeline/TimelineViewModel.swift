@@ -10,6 +10,7 @@ import Algorithms
 import Combine
 import MatrixRustSDK
 import OrderedCollections
+import PsstOrganize
 import SwiftUI
 
 typealias TimelineViewModelType = StateStoreViewModel<TimelineViewState, TimelineViewAction>
@@ -126,6 +127,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         setupSubscriptions()
         setupDirectRoomSubscriptionsIfNeeded()
         setupPsstDisappearingMessages()
+        setupPsstNoForward()
         
         state.audioPlayerStateProvider = { [weak self] itemID -> AudioPlayerState? in
             guard let self else {
@@ -201,7 +203,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             }
         case .displayTimelineItemMenu(let itemID):
             timelineInteractionHandler.displayTimelineItemActionMenu(for: itemID)
-        case .handleTimelineItemMenuAction(let itemID, .forward) where state.canSelectMessages:
+        case .handleTimelineItemMenuAction(let itemID, .forward) where state.canSelectMessages && !state.psstNoForward:
             startSelection(itemID: itemID)
         case .handleTimelineItemMenuAction(let itemID, let action):
             timelineInteractionHandler.handleTimelineItemMenuAction(action, itemID: itemID)
@@ -214,6 +216,10 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         case .clearMessageSelection:
             clearMessageSelection()
         case .forwardMessageSelection:
+            guard !state.psstNoForward else { // PSST (L2-B)
+                clearMessageSelection()
+                return
+            }
             forwardSelection()
         case .tappedOnSenderDetails(let sender):
             handleTappedOnSenderDetails(sender: sender)
@@ -949,6 +955,29 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
                 let hiddenCount = timelineController.timelineItems.filter { PsstDisappearingMessages.isExpired($0, maxLifetime: maxLifetime, now: now) }.count
                 if hiddenCount != psstHiddenItemCount {
                     buildTimelineViews(timelineItems: timelineController.timelineItems)
+                }
+            }
+            .store(in: &cancellables)
+    }
+    
+    // MARK: - PSST (L2-B): no forwarding / saving, saved room
+    
+    // periphery:ignore - kept alive for the SDK state subscription
+    private var psstNoForwardHandles: [TaskHandle] = []
+    
+    private func setupPsstNoForward() {
+        let roomID = roomProxy.id
+        state.psstNoForward = PsstNoForwardStore.shared.isEnabled(roomID)
+        state.psstIsSavedRoom = PsstOrganizeSession.shared.pinnedSavedRoomID == roomID
+        psstNoForwardHandles = PsstNoForwardSync.start(roomProxy)
+        
+        NotificationCenter.default.publisher(for: PsstNoForwardStore.didChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] notification in
+                guard let self, (notification.object as? String) == roomID else { return }
+                state.psstNoForward = PsstNoForwardStore.shared.isEnabled(roomID)
+                if state.psstNoForward, state.messageSelection.isActive {
+                    clearMessageSelection()
                 }
             }
             .store(in: &cancellables)
