@@ -23,3 +23,6 @@ UnitTests/Sources/* | * | upstream + psst unit tests that feed matrix.to links a
 README.md | * | upstream Element X README (community room links)
 CONTRIBUTING.md | * | upstream contributing guide
 .github/ISSUE_TEMPLATE/config.yaml | * | upstream issue template contact link
+
+# Built product (--built): third-party bundles that only VALIDATE input
+built/ElementX.app/EmbeddedElementCall_EmbeddedElementCall.bundle/dist/assets/*.js | startsWith(`https://matrix.to/#`) | Element Call's matrix-widget-api navigateTo() only accepts matrix.to URIs from the widget (input validation, never shown)
