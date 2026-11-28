@@ -165,3 +165,18 @@ func indexWithMockData() throws -> MessageSearchIndex {
         #expect(model.hits.map(\.message.eventID) == ["$e2"])
     }
 }
+
+@Suite struct FeederRoomRemovalTests {
+    @Test func removeRoomDropsItsMessages() throws {
+        let index = try MessageSearchIndex(url: nil)
+        let feeder = SearchIndexFeeder(makeIndex: { _ in index })
+        feeder.feed(accountID: "@a", items: MockData.messages().map { .message($0) })
+        feeder.removeRoom(accountID: "@a", roomID: "!rodina:psst.pro")
+        feeder.flush()
+        #expect(index.count() == 5)
+        // After the removal the same items can be indexed again (the dedupe cache was reset).
+        feeder.feed(accountID: "@a", items: MockData.messages().map { .message($0) })
+        feeder.flush()
+        #expect(index.count() == 9)
+    }
+}

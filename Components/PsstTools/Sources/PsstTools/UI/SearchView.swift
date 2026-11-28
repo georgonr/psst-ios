@@ -17,12 +17,12 @@ public final class PsstSearchModel: ObservableObject {
     /// Fixed chat (opened from a room): the chat filter can't be changed.
     public let fixedRoomID: String?
     let index: MessageSearching?
-    var onBackfillChanged: ((Bool) -> Void)?
-    var onWipe: (() -> Void)?
+    var onBackfillChanged: (@MainActor (Bool) -> Void)?
+    var onWipe: (@MainActor () -> Void)?
     private var task: Task<Void, Never>?
 
     public init(index: MessageSearching?, query: String = "", roomID: String? = nil, isBackfillEnabled: Bool = false,
-                onBackfillChanged: ((Bool) -> Void)? = nil, onWipe: (() -> Void)? = nil) {
+                onBackfillChanged: (@MainActor (Bool) -> Void)? = nil, onWipe: (@MainActor () -> Void)? = nil) {
         self.index = index
         self.query = query
         fixedRoomID = roomID
@@ -96,14 +96,16 @@ public final class PsstSearchModel: ObservableObject {
 }
 
 public struct PsstSearchView: View {
-    @ObservedObject var model: PsstSearchModel
+    /// Owned by the view: a parent that re-renders (e.g. a `.sheet` content closure) doesn't reset the search.
+    @StateObject var model: PsstSearchModel
     let onOpen: @MainActor (_ roomID: String, _ eventID: String) -> Void
     let onClose: () -> Void
 
     @State private var showSettings = false
 
-    public init(model: PsstSearchModel, onOpen: @escaping @MainActor (String, String) -> Void, onClose: @escaping () -> Void) {
-        self.model = model
+    public init(model: @autoclosure @escaping () -> PsstSearchModel, onOpen: @escaping @MainActor (String, String) -> Void,
+                onClose: @escaping () -> Void) {
+        _model = StateObject(wrappedValue: model())
         self.onOpen = onOpen
         self.onClose = onClose
     }

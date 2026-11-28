@@ -76,6 +76,14 @@ public final class SearchIndexFeeder: @unchecked Sendable {
         }
     }
 
+    /// Removes a whole room (e.g. disappearing messages switched on: their text must not outlive them here).
+    public func removeRoom(accountID: String, roomID: String) {
+        queue.async { [self] in
+            openLocked(accountID)?.removeRoom(roomID)
+            written[accountID] = [:]
+        }
+    }
+
     /// Waits until everything fed so far is written (tests, backfill progress).
     public func flush() {
         queue.sync {}
