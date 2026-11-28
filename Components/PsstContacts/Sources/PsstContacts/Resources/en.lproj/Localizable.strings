@@ -1,0 +1,22 @@
+/* PSST (L2-F): custom contact names — English */
+"contacts_section_title" = "Custom name";
+"contacts_custom_name" = "Your name for them";
+"contacts_original_name" = "Original name";
+"contacts_original_name_none" = "Not set";
+"contacts_user_id" = "Matrix ID";
+"contacts_edit_name" = "Edit name";
+"contacts_restore_name" = "Restore original name";
+"contacts_section_footer" = "Only you see this name — in your chats, messages, member lists, calls and search. It is stored end-to-end encrypted in a private room that only your devices can read; the server never sees it.";
+"contacts_editor_placeholder" = "e.g. Johnny";
+"contacts_editor_hint" = "Nobody else will see this name. Leave it empty to use the original name.";
+"contacts_editor_save" = "Save";
+"contacts_editor_cancel" = "Cancel";
+"contacts_too_long" = "A name can have at most %1$@ characters.";
+"contacts_status_syncing" = "Syncing…";
+"contacts_status_pending" = "Saved on this device, waiting to sync with your other devices.";
+"contacts_status_waiting_for_keys" = "Your custom names from other devices can't be decrypted here yet (the keys are still arriving). {app} will try again.";
+"contacts_status_failed" = "Syncing failed, {app} will try again.";
+"contacts_store_room_name" = "{app}: private settings";
+"contacts_store_room_topic" = "Private encrypted room of {app} for your own settings (custom contact names). Only you are in it. Please don't leave it, or your other devices lose the names.";
+"contacts_store_notice_body" = "{app}: private settings (contact names). This encrypted message is meant only for your own devices.";
+"contacts_gallery_chats" = "Chats";
