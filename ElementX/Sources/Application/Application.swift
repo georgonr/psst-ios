@@ -34,6 +34,10 @@ struct Application: App {
     
     var body: some Scene {
         WindowGroup(id: SceneDelegate.mainSceneID) {
+            // PSST (L2): psst lab gallery of the new screens (CI simulator screenshots); the app is not started then
+            if let galleryID = PsstLabGallery.requestedID {
+                PsstLabGalleryView(requestedID: galleryID)
+            } else {
             appCoordinator.toPresentable()
                 .statusBarHidden(shouldHideStatusBar)
                 .overlay(alignment: .top) {
@@ -61,6 +65,7 @@ struct Application: App {
                     appCoordinator.windowManager.configure(withOpenWindowAction: openWindow,
                                                            dismissWindowAction: dismissWindow)
                 }
+            }
         }
         .handlesExternalEvents(matching: ["*"])
         .commands {
