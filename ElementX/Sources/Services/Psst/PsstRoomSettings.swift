@@ -181,7 +181,16 @@ nonisolated final class PsstRoomSettingsStore: Sendable {
 
         guard changed else { return }
         persist()
-        NotificationCenter.default.post(name: Self.didChangeNotification, object: roomID)
+        // PSST (L2): always notify on the main thread. `apply` is also called from Rust SDK listener threads, and the
+        // observers (main-actor view models) run their Combine `.filter` before `.receive(on:)` — in Swift 6 mode a
+        // main-actor closure executed on another thread traps (dynamic isolation check).
+        if Thread.isMainThread {
+            NotificationCenter.default.post(name: Self.didChangeNotification, object: roomID)
+        } else {
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: Self.didChangeNotification, object: roomID)
+            }
+        }
     }
 
     private func persist() {
