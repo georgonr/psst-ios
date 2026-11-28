@@ -1,0 +1,25 @@
+# PSST (D111) matrix.to gate allowlist — scripts/psst-check-no-matrix-to.sh
+# <path glob> | <fixed substring of the matching line, or *> | <one-line reason>
+# Keep entries narrow. Anything that GENERATES or SHOWS a link must use PsstLinks (https://psst.pro/u/…, /r/…).
+
+# The gate itself
+scripts/psst-check-no-matrix-to.sh | * | the gate's own pattern and help text
+scripts/psst-matrix-to-allowlist.txt | * | this file
+
+# Parsers / converters that must accept old links (input only)
+Components/PsstLinks/Sources/PsstLinks/PsstLinks.swift | * | parser: old matrix.to links (and the SDK's permalink output) are accepted as INPUT and converted to psst.pro
+ElementX/Sources/Other/PsstPermalinks.swift | * | app bridge to PsstLinks: comments documenting the old-link parsing and the mention exception
+ElementX/Sources/Services/Room/JoinedRoomProxy.swift | room.matrixToPermalink() | the SDK computes the room permalink (alias or ID + via servers); converted to psst.pro before it leaves the proxy
+ElementX/Sources/Services/Room/JoinedRoomProxy.swift | room.matrixToEventPermalink(eventId: eventID) | the SDK computes the event permalink (via servers); converted to psst.pro before it leaves the proxy
+
+# Documented mention exception (D111 spec "Mentions")
+Components/PsstLinks/Sources/PsstLinks/ComposerMentionHref.swift | * | mention pills keep a matrix.to href inside formatted_body: the rich text editor (matrix_mentions 2.42.1) only recognises MatrixUri/MatrixToUri mentions; a psst.pro href would drop the pill and m.mentions (no notification)
+
+# Tests (old-link parsing, round trips, composer mention hrefs)
+Components/PsstLinks/Tests/* | * | unit tests of the psst link parser/builder incl. matrix.to round trips
+UnitTests/Sources/* | * | upstream + psst unit tests that feed matrix.to links as input / check composer mention hrefs
+
+# Upstream docs / licences / issue templates (not part of the app)
+README.md | * | upstream Element X README (community room links)
+CONTRIBUTING.md | * | upstream contributing guide
+.github/ISSUE_TEMPLATE/config.yaml | * | upstream issue template contact link
