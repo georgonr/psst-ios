@@ -233,6 +233,8 @@ targets:
       product: PsstMesh
     # PSST (D111): psst links
     - package: PsstLinks
+    # PSST (L2-B): folders, saved messages, no forwarding
+    - package: PsstOrganize
     - package: MatrixRustSDK
       embed: true
     - package: Compound
