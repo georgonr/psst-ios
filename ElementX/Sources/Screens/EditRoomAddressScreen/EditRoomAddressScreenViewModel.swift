@@ -52,7 +52,9 @@ class EditRoomAddressScreenViewModel: EditRoomAddressScreenViewModelType, EditRo
             return matchingAlias.aliasLocalPart
         }
         
-        guard computeFromDisplayName, let displayName = roomProxy.infoPublisher.value.displayName else {
+        // PSST (L2-F): an address is public — derive it from the name everybody sees, never from my custom name.
+        guard computeFromDisplayName,
+              let displayName = (roomProxy.infoPublisher.value as? RoomInfoProxy)?.psstSDKDisplayName ?? roomProxy.infoPublisher.value.displayName else {
             return nil
         }
         

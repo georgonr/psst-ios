@@ -8,6 +8,7 @@
 import Combine
 import Compound
 import GameController
+import PsstTools // PSST (L2-D)
 import SwiftUI
 import SwiftUIIntrospect
 
@@ -22,6 +23,8 @@ struct SearchScreen: View {
     @State private var isHardwareKeyboardConnected = false
     
     @State private var isPresentingHistoryLimitSheet = false
+    /// PSST (L2-D): psst lab — local search with filters (chat, sender, type) and diacritics-insensitive matching.
+    @State private var isPresentingPsstSearch = false
     
     /// The ids of the rows the user can select, in display order. These are the breadcrumbs
     /// until a query is entered, after which they're the active tab's results.
@@ -57,6 +60,18 @@ struct SearchScreen: View {
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
+                
+                // PSST (L2-D)
+                if context.viewState.bindings.searchMode == .messages {
+                    Button {
+                        isPresentingPsstSearch = true
+                    } label: {
+                        Label(PsstTools.tr("tools_search_local"), systemImage: "line.3.horizontal.decrease.circle")
+                            .font(.compound.bodyMD)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                }
             }
             
             switch context.viewState.bindings.searchMode {
@@ -137,6 +152,18 @@ struct SearchScreen: View {
         }
         .sheet(isPresented: $isPresentingHistoryLimitSheet) {
             SearchScreenHistoryLimitSheet()
+        }
+        .sheet(isPresented: $isPresentingPsstSearch) { // PSST (L2-D)
+            PsstToolsBridge.shared.makeSearchView(roomID: nil,
+                                                  query: context.viewState.bindings.searchQuery,
+                                                  onOpen: { roomID, eventID in
+                                                      isPresentingPsstSearch = false
+                                                      Task {
+                                                          try? await Task.sleep(for: .milliseconds(600))
+                                                          context.send(viewAction: .selectMessage(roomID: roomID, eventID: eventID))
+                                                      }
+                                                  },
+                                                  onClose: { isPresentingPsstSearch = false })
         }
     }
     

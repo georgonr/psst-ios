@@ -1287,6 +1287,9 @@ private extension AppCoordinator {
         
         await resumeClientServices()
         
+        // PSST (L2-D): psst lab — send scheduled messages that are due (device mode) and sync the MSC4140 ones.
+        await PsstToolsBridge.shared.backgroundRefresh()
+        
         // Be a good citizen, run for a max of 10 SS responses or 10 seconds
         // An SS request will time out after 30 seconds if no new data is available
         backgroundRefreshSyncObserver = userSession.clientProxy
@@ -1363,7 +1366,10 @@ private extension AppCoordinator {
         
         task.expirationHandler = { @Sendable [weak self] in
             MXLog.info("Search backfill task is about to expire.")
-            Task { @MainActor in self?.userSessionManager.stopSearchBackfill() }
+            Task { @MainActor in
+                self?.userSessionManager.stopSearchBackfill()
+                PsstToolsBridge.shared.stopBackfill() // PSST (L2-D)
+            }
         }
         
         userSessionManager.startSearchBackfill(strategy: .background)
@@ -1372,6 +1378,9 @@ private extension AppCoordinator {
         while userSessionManager.isSearchBackfillRunning {
             try? await Task.sleep(for: .seconds(1))
         }
+        
+        // PSST (L2-D): psst lab — recent history into the local search index, only when the user enabled it.
+        await PsstToolsBridge.shared.runBackgroundBackfill()
         
         MXLog.info("Marking search backfill task as complete.")
         task.setTaskCompleted(success: true)

@@ -10,6 +10,7 @@ import Algorithms
 import Combine
 import MatrixRustSDK
 import OrderedCollections
+import PsstOrganize
 import SwiftUI
 
 typealias TimelineViewModelType = StateStoreViewModel<TimelineViewState, TimelineViewAction>
@@ -126,6 +127,8 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         setupSubscriptions()
         setupDirectRoomSubscriptionsIfNeeded()
         setupPsstDisappearingMessages()
+        setupPsstNoForward()
+        setupPsstHistory()
         
         state.audioPlayerStateProvider = { [weak self] itemID -> AudioPlayerState? in
             guard let self else {
@@ -201,7 +204,7 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             }
         case .displayTimelineItemMenu(let itemID):
             timelineInteractionHandler.displayTimelineItemActionMenu(for: itemID)
-        case .handleTimelineItemMenuAction(let itemID, .forward) where state.canSelectMessages:
+        case .handleTimelineItemMenuAction(let itemID, .forward) where state.canSelectMessages && !state.psstNoForward:
             startSelection(itemID: itemID)
         case .handleTimelineItemMenuAction(let itemID, let action):
             timelineInteractionHandler.handleTimelineItemMenuAction(action, itemID: itemID)
@@ -214,6 +217,10 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
         case .clearMessageSelection:
             clearMessageSelection()
         case .forwardMessageSelection:
+            guard !state.psstNoForward else { // PSST (L2-B)
+                clearMessageSelection()
+                return
+            }
             forwardSelection()
         case .tappedOnSenderDetails(let sender):
             handleTappedOnSenderDetails(sender: sender)
@@ -392,6 +399,20 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             actionsSubject.send(.displayLocationPicker)
         case .poll:
             actionsSubject.send(.displayNewPollForm)
+        case .psstChecklist: // PSST (L2c): psst lab
+            PsstContentPresenter.presentChecklistComposer(timeline: roomProxy.timeline) { [weak self] message in
+                self?.displayErrorToast(message)
+            }
+        case .psstRoundVideo: // PSST (L2c): psst lab
+            PsstContentPresenter.presentRoundVideoRecorder(timeline: roomProxy.timeline, clientProxy: userSession.clientProxy) { [weak self] message in
+                self?.displayErrorToast(message)
+            }
+        case .psstGIF: // PSST (L2-D): the GIF goes through the normal media upload preview (encrypted m.image)
+            PsstToolsBridge.shared.presentGIFPicker { [weak self] url in
+                self?.actionsSubject.send(.displayMediaUploadPreviewScreen(mediaURLs: [url]))
+            }
+        case .psstSchedule: // PSST (L2-D)
+            PsstToolsBridge.shared.presentScheduleSheet(roomProxy: roomProxy)
         }
     }
     
@@ -440,6 +461,8 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
             Task { await timelineInteractionHandler.seekRecordedVoiceMessage(to: progress) }
         case .scrubPlayback(let scrubbing):
             Task { await timelineInteractionHandler.scrubVoiceMessagePlayback(scrubbing: scrubbing) }
+        case .psstTrim(let start, let end): // PSST (L2c): psst lab
+            Task { await timelineInteractionHandler.psstTrimVoiceMessage(start: start, end: end) }
         }
     }
     
@@ -484,7 +507,9 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
                     if !updatedItems.isEmpty {
                         analyticsService.signpost.finishTransaction(.openRoom)
                     }
-                case .paginationState(let paginationState):
+                case .paginationState(let sdkPaginationState):
+                    psstSDKPaginationState = sdkPaginationState // PSST (L2-E)
+                    let paginationState = psstHistoryPaginationState(sdkPaginationState)
                     if state.timelineState.paginationState != paginationState {
                         state.timelineState.paginationState = paginationState
                     }
@@ -902,7 +927,9 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
     /// Number of messages hidden by the last build, to rebuild only when another one expires.
     private var psstHiddenItemCount = 0
     
-    private func psstVisibleTimelineItems(_ items: [RoomTimelineItemProtocol]) -> [RoomTimelineItemProtocol] {
+    private func psstVisibleTimelineItems(_ unclearedItems: [RoomTimelineItemProtocol]) -> [RoomTimelineItemProtocol] {
+        // PSST (L2-E): psst lab — nothing up to the room's "Clear history" cutoff is shown.
+        let items = psstHistoryVisibleItems(unclearedItems)
         guard let maxLifetime = PsstRoomSettingsStore.shared.maxLifetime(for: roomProxy.id) else {
             psstHiddenItemCount = 0
             return items
@@ -939,6 +966,67 @@ class TimelineViewModel: TimelineViewModelType, TimelineViewModelProtocol {
                 let hiddenCount = timelineController.timelineItems.filter { PsstDisappearingMessages.isExpired($0, maxLifetime: maxLifetime, now: now) }.count
                 if hiddenCount != psstHiddenItemCount {
                     buildTimelineViews(timelineItems: timelineController.timelineItems)
+                }
+            }
+            .store(in: &cancellables)
+    }
+    
+    // MARK: - PSST (L2-E): psst lab — clear history (see PsstHistoryGlue.swift)
+    
+    /// Whether the loaded items already reach the cutoff: paginating further back would only load hidden history.
+    private var psstHistoryReachesCutoff = false
+    /// The pagination state as the SDK last reported it (before the cutoff override).
+    private var psstSDKPaginationState: TimelinePaginationState?
+    
+    private func psstHistoryVisibleItems(_ items: [RoomTimelineItemProtocol]) -> [RoomTimelineItemProtocol] {
+        let result = PsstHistoryTimeline.visibleItems(items, roomID: roomProxy.id)
+        psstHistoryReachesCutoff = result.reachesCutoff
+        let paginationState = psstHistoryPaginationState(psstSDKPaginationState ?? state.timelineState.paginationState)
+        if state.timelineState.paginationState != paginationState {
+            state.timelineState.paginationState = paginationState
+        }
+        return result.items
+    }
+    
+    private func psstHistoryPaginationState(_ paginationState: TimelinePaginationState) -> TimelinePaginationState {
+        guard psstHistoryReachesCutoff, paginationState.backward != .endReached else { return paginationState }
+        return TimelinePaginationState(backward: .endReached, forward: paginationState.forward)
+    }
+    
+    private func setupPsstHistory() {
+        let roomID = roomProxy.id
+        psstSDKPaginationState = timelineController.paginationState
+        // Posted on the main thread; received on main before filtering anyway (Swift 6 main-actor closures).
+        NotificationCenter.default.publisher(for: PsstHistoryTimeline.didChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .filter { ($0.object as? String) == roomID }
+            .sink { [weak self] _ in
+                guard let self else { return }
+                buildTimelineViews(timelineItems: timelineController.timelineItems)
+            }
+            .store(in: &cancellables)
+        // Cleared on another device: the room account data marker is read whenever the room is opened.
+        PsstHistoryGlue.refresh(roomID: roomID, userID: roomProxy.ownUserID)
+    }
+    
+    // MARK: - PSST (L2-B): no forwarding / saving, saved room
+    
+    // periphery:ignore - kept alive for the SDK state subscription
+    private var psstNoForwardHandles: [TaskHandle] = []
+    
+    private func setupPsstNoForward() {
+        let roomID = roomProxy.id
+        state.psstNoForward = PsstNoForwardStore.shared.isEnabled(roomID)
+        state.psstIsSavedRoom = PsstOrganizeSession.shared.pinnedSavedRoomID == roomID
+        psstNoForwardHandles = PsstNoForwardSync.start(roomProxy)
+        
+        NotificationCenter.default.publisher(for: PsstNoForwardStore.didChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] notification in
+                guard let self, (notification.object as? String) == roomID else { return }
+                state.psstNoForward = PsstNoForwardStore.shared.isEnabled(roomID)
+                if state.psstNoForward, state.messageSelection.isActive {
+                    clearMessageSelection()
                 }
             }
             .store(in: &cancellables)

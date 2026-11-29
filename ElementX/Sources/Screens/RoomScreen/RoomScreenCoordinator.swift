@@ -65,10 +65,13 @@ final class RoomScreenCoordinator: CoordinatorProtocol {
     
     /// PSST (D96): screen protection (and the psst room settings) while this room is open.
     private let psstScreenProtection: PsstRoomScreenProtectionSession
+    /// PSST (L2-A): psst lab channels (banner, comments) and topic tabs of this room.
+    private let psstRooms: PsstRoomsScreenSession
     
     init(parameters: RoomScreenCoordinatorParameters) {
         userSettings = parameters.userSession.userSettings
         psstScreenProtection = PsstRoomScreenProtectionSession(roomProxy: parameters.roomProxy, userSession: parameters.userSession)
+        psstRooms = PsstRoomsScreenSession(roomProxy: parameters.roomProxy, userSession: parameters.userSession)
         
         var selectedPinnedEventID: String?
         if let focussedEvent = parameters.focussedEvent {
@@ -112,6 +115,14 @@ final class RoomScreenCoordinator: CoordinatorProtocol {
     // MARK: - Public
     
     func start() {
+        // PSST (L2-A): topic tabs open the topic's thread, banners open the linked channel / discussion room
+        psstRooms.openThread = { [weak self] rootEventID in
+            self?.actionsSubject.send(.presentThread(threadRootEventID: rootEventID, focussedEventID: nil))
+        }
+        psstRooms.openRoom = { [weak self] roomID, via in
+            self?.actionsSubject.send(.presentRoom(roomID: roomID, via: via))
+        }
+        
         timelineViewModel.actions
             .sink { [weak self] action in
                 guard let self else { return }
@@ -243,14 +254,17 @@ final class RoomScreenCoordinator: CoordinatorProtocol {
         composerViewModel.stop()
         roomViewModel.stop()
         psstScreenProtection.stop()
+        psstRooms.stop()
     }
     
     func toPresentable() -> AnyView {
         let composerToolbar = ComposerToolbar(context: composerViewModel.context)
         
-        return AnyView(RoomScreen(context: roomViewModel.context,
-                                  timelineContext: timelineViewModel.context,
-                                  composerToolbar: composerToolbar))
+        var roomScreen = RoomScreen(context: roomViewModel.context,
+                                    timelineContext: timelineViewModel.context,
+                                    composerToolbar: composerToolbar)
+        roomScreen.psstRooms = psstRooms // PSST (L2-A)
+        return AnyView(roomScreen)
     }
 }
 

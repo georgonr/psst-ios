@@ -88,6 +88,24 @@ packages:
   # PSST (D111): psst links (https://psst.pro/u/…, /r/…) — builder and parser, tested with `swift test`
   PsstLinks:
     path: Components/PsstLinks
+  # PSST (L2c): psst lab — round video messages, voice message trimming, checklists
+  PsstContent:
+    path: Components/PsstContent
+  # PSST (L2-B): psst lab — folders, saved messages, no forwarding; tested with `swift test`
+  PsstOrganize:
+    path: Components/PsstOrganize
+  # PSST (L2-A): psst lab — channels and topics as tabs (logic, views, gallery; tested with `swift test`)
+  PsstRooms:
+    path: Components/PsstRooms
+  # PSST (L2-D): psst lab tools — scheduled messages, GIFs, local search (`swift test`)
+  PsstTools:
+    path: Components/PsstTools
+  # PSST (L2-E): psst lab — clear chat history without leaving (`swift test`)
+  PsstHistory:
+    path: Components/PsstHistory
+  # PSST (L2-F): psst lab — custom contact names, E2EE-synced (`swift test`)
+  PsstContacts:
+    path: Components/PsstContacts
   AnalyticsEvents:
     url: https://github.com/matrix-org/matrix-analytics-events
     exactVersion: 0.38.0

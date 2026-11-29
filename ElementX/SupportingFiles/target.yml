@@ -241,6 +241,18 @@ targets:
       product: PsstMesh
     # PSST (D111): psst links
     - package: PsstLinks
+    # PSST (L2c): psst lab content (round video, voice trim, checklists)
+    - package: PsstContent
+    # PSST (L2-B): folders, saved messages, no forwarding
+    - package: PsstOrganize
+    # PSST (L2-A): psst lab — channels and topics
+    - package: PsstRooms
+    # PSST (L2-D): psst lab tools
+    - package: PsstTools
+    # PSST (L2-E): psst lab — clear history
+    - package: PsstHistory
+    # PSST (L2-F): psst lab — custom contact names
+    - package: PsstContacts
     - package: MatrixRustSDK
       embed: true
     - package: Compound

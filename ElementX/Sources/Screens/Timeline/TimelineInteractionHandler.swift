@@ -7,6 +7,8 @@
 //
 
 import Combine
+import PsstContent
+import PsstOrganize
 import UIKit
 
 enum TimelineInteractionHandlerAction {
@@ -136,6 +138,12 @@ class TimelineInteractionHandler {
             return
         }
         
+        // PSST (L2-B): "no forwarding / saving" room — the menus hide these, this is the backstop.
+        if action.psstIsRestrictedByNoForward, PsstNoForwardStore.shared.isEnabled(roomProxy.id) {
+            actionsSubject.send(.displayErrorToast(PsstOrganizeL10n.tr("org_nf_blocked")))
+            return
+        }
+        
         guard let timelineItem = timelineController.timelineItems.firstUsingStableID(itemID),
               let eventTimelineItem = timelineItem as? EventBasedTimelineItemProtocol else {
             return
@@ -225,6 +233,15 @@ class TimelineInteractionHandler {
             actionsSubject.send(.viewInRoomTimeline(eventID: eventID))
         case .downloadMedia:
             break // Handled inline in the media preview screen.
+        case .psstSaveToSaved:
+            Task {
+                let saved = await PsstOrganizeSession.shared.save(eventTimelineItem, from: roomProxy, timelineController: timelineController)
+                if saved {
+                    userIndicatorController.submitIndicator(UserIndicator(title: PsstOrganizeL10n.tr("org_saved_done"), icon: \.check))
+                } else {
+                    actionsSubject.send(.displayErrorToast(PsstOrganizeL10n.tr("org_saved_failed")))
+                }
+            }
         case .translate:
             guard let messageTimelineItem = timelineItem as? EventBasedMessageTimelineItemProtocol else { return }
             actionsSubject.send(.showTranslation(text: messageTimelineItem.body))
@@ -418,6 +435,20 @@ class TimelineInteractionHandler {
             MXLog.error("failed to send the voice message. \(error)")
             actionsSubject.send(.composer(action: .setMode(mode: .previewVoiceMessage(state: audioPlayerState, waveform: .url(recordingURL), isUploading: false))))
             actionsSubject.send(.displayErrorToast(L10n.errorFailedUploadingVoiceMessage))
+        }
+    }
+    
+    /// PSST (L2c): psst lab — trims the recorded voice message and shows the trimmed preview.
+    func psstTrimVoiceMessage(start: TimeInterval, end: TimeInterval) async {
+        guard let recorder = voiceMessageRecorder as? VoiceMessageRecorder else {
+            return
+        }
+        switch await recorder.psstTrim(start: start, end: end) {
+        case .success(let result):
+            actionsSubject.send(.composer(action: .setMode(mode: .previewVoiceMessage(state: result.state, waveform: .url(result.url), isUploading: false))))
+        case .failure(let error):
+            MXLog.error("PSST lab: failed to trim the voice message. \(error)")
+            actionsSubject.send(.displayErrorToast(psstContentTr("psst_voice_trim_failed")))
         }
     }
     

@@ -371,7 +371,8 @@ final nonisolated class AppSettings: @unchecked Sendable {
     @UserPreference(defaultValue: false)
     var knockingEnabled: Bool
     
-    @UserPreference(defaultValue: false)
+    /// PSST (L2-A): on by default in psst lab — topics (Témy) and channel comments are threads.
+    @UserPreference(defaultValue: true)
     var threadsEnabled: Bool
     
     @UserPreference(key: "globalSearchEnabledV2", defaultValue: true)

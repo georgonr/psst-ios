@@ -35,7 +35,8 @@ class RoomDetailsEditScreenViewModel: RoomDetailsEditScreenViewModelType, RoomDe
         self.appMediator = appMediator
         
         let roomAvatar = roomProxy.infoPublisher.value.avatarURL
-        let roomName = roomProxy.infoPublisher.value.displayName
+        // PSST (L2-F): prefill with the name everybody sees, not my custom name of a DM partner (it could be saved as the room name).
+        let roomName = (roomProxy.infoPublisher.value as? RoomInfoProxy)?.psstSDKDisplayName ?? roomProxy.infoPublisher.value.displayName
         let roomTopic = roomProxy.infoPublisher.value.topic
         let isSpace = roomProxy.infoPublisher.value.isSpace
         

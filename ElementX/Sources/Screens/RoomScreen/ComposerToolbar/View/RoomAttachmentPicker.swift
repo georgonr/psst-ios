@@ -7,6 +7,8 @@
 //
 
 import Compound
+import PsstContent
+import PsstTools // PSST (L2-D)
 import SwiftUI
 import WysiwygComposer
 
@@ -44,6 +46,19 @@ struct RoomAttachmentPicker: View {
             }
             .accessibilityIdentifier(A11yIdentifiers.roomScreen.attachmentPickerPoll)
             
+            // PSST (L2c): psst lab — checklist and round video message
+            Button {
+                context.send(viewAction: .attach(.psstChecklist))
+            } label: {
+                Label(psstContentTr("psst_checklist"), systemImage: "checklist")
+            }
+            
+            Button {
+                context.send(viewAction: .attach(.psstRoundVideo))
+            } label: {
+                Label(psstContentTr("psst_round_video"), systemImage: "video.circle")
+            }
+            
             if context.viewState.isLocationSharingEnabled {
                 Button {
                     context.send(viewAction: .attach(.location))
@@ -73,6 +88,19 @@ struct RoomAttachmentPicker: View {
                 Label(L10n.screenRoomAttachmentSourceCamera, icon: \.takePhoto)
             }
             .accessibilityIdentifier(A11yIdentifiers.roomScreen.attachmentPickerCamera)
+            
+            // PSST (L2-D): psst lab — GIF (Wikimedia Commons via the psst server) and scheduled messages
+            Button {
+                context.send(viewAction: .attach(.psstGIF))
+            } label: {
+                Label(PsstTools.tr("tools_attach_gif"), systemImage: "sparkles.rectangle.stack")
+            }
+            
+            Button {
+                context.send(viewAction: .attach(.psstSchedule))
+            } label: {
+                Label(PsstTools.tr("tools_attach_schedule"), systemImage: "calendar.badge.clock")
+            }
         }
     }
 }

@@ -10,6 +10,7 @@ import Combine
 import Foundation
 import IntentsUI
 import MatrixRustSDK
+import PsstContacts
 import UIKit
 
 class TimelineController: TimelineControllerProtocol {
@@ -510,6 +511,7 @@ class TimelineController: TimelineControllerProtocol {
         callbacks.send(.isLive(activeTimelineItemProvider.kind == liveTimelineItemProvider.kind))
         
         let contentSizeChangePublisher = NotificationCenter.default.publisher(for: UIContentSizeCategory.didChangeNotification)
+            .merge(with: NotificationCenter.default.publisher(for: PsstNicknameStore.didChangeNotification)) // PSST (L2-F): rebuild with custom names (posted on main)
         let timelineUpdates = activeTimelineItemProvider.updatePublisher.merge(with: contentSizeChangePublisher.compactMap { [weak self] _ in
             guard let activeTimelineProvider = self?.activeTimelineItemProvider else {
                 return nil
@@ -532,6 +534,13 @@ class TimelineController: TimelineControllerProtocol {
         let isDM = roomProxy.infoPublisher.value.isDM
         let displayName = roomProxy.infoPublisher.value.displayName
         let hasPredecessor = roomProxy.predecessorRoom != nil
+        
+        // PSST (L2-D): psst lab — add what this phone decrypted to the local search index (off the main actor).
+        let psstRoomID = roomProxy.id
+        let psstAccountID = roomProxy.ownUserID
+        Task.detached(priority: .utility) {
+            PsstToolsSearchIndexing.feed(itemProxies, roomID: psstRoomID, roomName: displayName ?? psstRoomID, accountID: psstAccountID)
+        }
         
         var newTimelineItems = await Task.detached { [timelineItemFactory, activeTimeline] in
             var newTimelineItems = [RoomTimelineItemProtocol]()

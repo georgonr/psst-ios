@@ -81,6 +81,8 @@ struct HomeScreenRoomCell: View {
                 if let statusEmoji = room.statusEmoji {
                     Text(String(statusEmoji))
                 }
+                
+                PsstRoomsListIcon(roomID: room.roomID) // PSST (L2-A): channel / discussion / topics
             }
             .font(.compound.bodyLGSemibold)
             .foregroundColor(.compound.textPrimary)

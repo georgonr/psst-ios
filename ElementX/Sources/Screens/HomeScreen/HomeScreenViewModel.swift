@@ -9,6 +9,8 @@
 import AnalyticsEvents
 import Combine
 import MatrixRustSDK
+import PsstContacts
+import PsstOrganize
 import SwiftUI
 
 typealias HomeScreenViewModelType = StateStoreViewModel<HomeScreenViewState, HomeScreenViewAction>
@@ -172,6 +174,16 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
             }
             .store(in: &cancellables)
         
+        setupPsstOrganize()
+        PsstContactsSession.shared.configure(clientProxy: userSession.clientProxy) // PSST (L2-F): custom contact names
+        
+        // PSST (L2-E): psst lab — room list previews hide cleared history (cutoffs also arrive from other devices)
+        NotificationCenter.default.publisher(for: PsstHistoryTimeline.didChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .debounce(for: .milliseconds(200), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updateRooms() }
+            .store(in: &cancellables)
+        
         setupRoomListSubscriptions()
         
         updateRooms()
@@ -309,6 +321,29 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
     
     // MARK: - Private
     
+    /// PSST (L2-B): folder tabs and the pinned Saved room (see PsstOrganizeGlue.swift).
+    private func setupPsstOrganize() {
+        let session = PsstOrganizeSession.shared
+        session.configure(clientProxy: userSession.clientProxy) { [weak self] roomID in
+            self?.actionsSubject.send(.presentRoom(roomIdentifier: roomID))
+        }
+        
+        // @Published emits before the value changes, the main queue hop reads the new one.
+        session.folders.$filterRoomIDs
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updateFilter() }
+            .store(in: &cancellables)
+        
+        session.saved.$row
+            .map(\.roomID)
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updateRooms() }
+            .store(in: &cancellables)
+    }
+    
     private func updateFilter() {
         if state.shouldHideRoomList {
             roomSummaryProvider?.setFilter(.excludeAll)
@@ -316,6 +351,9 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
             roomSummaryProvider?.setFilter(.search(query: state.bindings.searchQuery))
         } else if let spaceFilter = spaceFilterSubject.value {
             roomSummaryProvider?.setFilter(.rooms(roomsIDs: spaceFilter.descendants,
+                                                  filters: state.bindings.filtersState.activeFilters.set))
+        } else if let folderRoomIDs = PsstOrganizeSession.shared.folders.filterRoomIDs { // PSST (L2-B): folder tab
+            roomSummaryProvider?.setFilter(.rooms(roomsIDs: folderRoomIDs,
                                                   filters: state.bindings.filtersState.activeFilters.set))
         } else {
             roomSummaryProvider?.setFilter(.all(filters: state.bindings.filtersState.activeFilters.set))
@@ -385,8 +423,14 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
         
         var rooms = [HomeScreenRoom]()
         let seenInvites = userSettings.account.seenInvites
+        // PSST (L2-B): the Saved room is shown pinned above the list instead.
+        let pinnedSavedRoomID = PsstOrganizeSession.shared.showsPinnedSaved(isSearching: state.bindings.isSearchFieldFocused,
+                                                                             hasSpaceFilter: spaceFilterSubject.value != nil,
+                                                                             isFiltering: state.bindings.filtersState.isFiltering)
+            ? PsstOrganizeSession.shared.pinnedSavedRoomID : nil
         
-        for summary in roomSummaryProvider.roomListPublisher.value {
+        // PSST (L2-F): the private room holding the encrypted custom names is never listed.
+        for summary in roomSummaryProvider.roomListPublisher.value where summary.id != pinnedSavedRoomID && !PsstNicknameStore.shared.isPrivateStoreRoom(summary.id) {
             let room = HomeScreenRoom(summary: summary,
                                       showAllActivity: userSettings.account.showAllRoomListActivity,
                                       seenInvites: seenInvites)

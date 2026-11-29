@@ -10,6 +10,7 @@ import Compound
 import SwiftUI
 
 struct FormattedBodyText: View {
+    @Environment(\.timelineContext) private var psstTimelineContext // PSST (L2-B): no-forwarding rooms
     private let attributedString: AttributedString
     private let trailingReservedSize: CGSize
     private let boostFontSize: Bool
@@ -92,8 +93,10 @@ struct FormattedBodyText: View {
                     CodeBlockView(attributedString: component.attributedString, mode: .rendering)
                         .timelineBubbleLayoutSize(.bubbleWidth(mode: .rendering))
                         .contextMenu {
-                            Button(L10n.actionCopy) {
-                                UIPasteboard.general.string = component.attributedString.string
+                            if !(psstTimelineContext?.viewState.psstNoForward ?? false) {
+                                Button(L10n.actionCopy) {
+                                    UIPasteboard.general.string = component.attributedString.string
+                                }
                             }
                         }
                 case .details(let summary):

@@ -61,8 +61,17 @@ class ChatsTabFlowCoordinator: FlowCoordinatorProtocol {
         sidebarNavigationStackCoordinator = NavigationStackCoordinator(navigationSplitCoordinator: navigationSplitCoordinator)
         navigationSplitCoordinator.setSidebarCoordinator(sidebarNavigationStackCoordinator)
         PsstLabLoRaRouter.shared.register(navigationSplitCoordinator) // PSST (L1c)
+        // PSST (L2-A): psst lab — "New channel" sheet; opens the new channel when created
+        PsstRoomsRouter.shared.register(navigationSplitCoordinator, clientProxy: flowParameters.userSession.clientProxy) { [weak self] roomID in
+            self?.handleAppRoute(.room(roomID: roomID, via: []), animated: true)
+        }
         
         setupStateMachine()
+        // PSST (L2-D): scheduled messages, GIFs, local search
+        PsstToolsBridge.shared.register(navigationSplitCoordinator, userSession: flowParameters.userSession) { [weak self] roomID, eventID in
+            self?.handleAppRoute(.event(eventID: eventID, roomID: roomID, via: []), animated: true)
+        }
+        PsstHistoryRouter.shared.register(navigationSplitCoordinator, clientProxy: flowParameters.userSession.clientProxy) // PSST (L2-E)
         setupObservers()
     }
     

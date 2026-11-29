@@ -16,6 +16,11 @@ struct RoomMemberDetailsScreen: View {
         Form {
             headerSection
             
+            // PSST (L2-F): "Edit name" — my custom name for this person (PsstContactsGlue.swift).
+            if context.viewState.memberDetails != nil, !context.viewState.isOwnMemberDetails {
+                PsstContactsProfileSection(userID: context.viewState.userID, shownName: context.viewState.memberDetails?.name)
+            }
+            
             if context.viewState.showVerifyIdentitySection {
                 verificationSection
             }

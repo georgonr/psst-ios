@@ -224,6 +224,7 @@ class TimelineMediaPreviewViewModel: TimelineMediaPreviewViewModelType {
     
     private func rebuildCurrentItemActions() {
         let timelineContext = timelineViewModel.context
+        state.psstNoForward = timelineContext.viewState.psstNoForward
         state.currentItemActions = state.currentItem.mediaItem.flatMap { mediaItem in
             TimelineItemMenuActionProvider(timelineItem: mediaItem.timelineItem,
                                            canCurrentUserSendMessage: timelineContext.viewState.canCurrentUserSendMessage,
@@ -234,7 +235,9 @@ class TimelineMediaPreviewViewModel: TimelineMediaPreviewViewModelType {
                                            isViewSourceEnabled: timelineContext.viewState.isViewSourceEnabled,
                                            areThreadsEnabled: timelineContext.viewState.areThreadsEnabled,
                                            timelineKind: timelineContext.viewState.timelineKind,
-                                           emojiProvider: timelineContext.viewState.emojiProvider)
+                                           emojiProvider: timelineContext.viewState.emojiProvider,
+                                           psstNoForward: timelineContext.viewState.psstNoForward,
+                                           psstOffersSave: timelineContext.viewState.psstOffersSave)
                 .makeActions()
         }
     }

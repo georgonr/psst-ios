@@ -505,6 +505,44 @@ final class TimelineProxy: TimelineProxyProtocol {
         return .success(())
     }
     
+    // MARK: - PSST (L2c): psst lab — content with extra top-level fields (checklists, round videos)
+
+    /// Sends `content` with `extraContentJSON` (a JSON object) merged into the event content; encrypted like any message.
+    func psstSendMessage(_ content: RoomMessageEventContentWithoutRelation, extraContentJSON: String) async -> Result<Void, TimelineProxyError> {
+        MXLog.info("PSST lab: sending message with extra content")
+        do {
+            _ = try await timeline.sendWithExtraContent(msg: content, extraContentJson: extraContentJSON)
+        } catch {
+            MXLog.error("PSST lab: failed sending message with extra content: \(error)")
+            return .failure(.sdkError(error))
+        }
+        return .success(())
+    }
+
+    /// Like `sendVideo`, plus `extraContentJSON` merged into the m.video content (the file and thumbnail are uploaded
+    /// encrypted in encrypted rooms, exactly like `sendVideo`).
+    func psstSendVideo(url: URL,
+                       thumbnailURL: URL,
+                       videoInfo: VideoInfo,
+                       extraContentJSON: String) async -> Result<Void, TimelineProxyError> {
+        MXLog.info("PSST lab: sending video with extra content")
+        do {
+            let handle = try timeline.sendVideo(params: .init(source: .file(filename: url.path(percentEncoded: false)),
+                                                              caption: nil,
+                                                              formattedCaption: nil,
+                                                              mentions: nil,
+                                                              inReplyTo: nil,
+                                                              extraContentJson: extraContentJSON),
+                                                thumbnailSource: .file(filename: thumbnailURL.path(percentEncoded: false)),
+                                                videoInfo: videoInfo)
+            try await handle.join()
+        } catch {
+            MXLog.error("PSST lab: failed sending video with extra content: \(error)")
+            return .failure(.sdkError(error))
+        }
+        return .success(())
+    }
+
     func sendReadReceipt(for eventID: String, type: ReceiptType) async -> Result<Void, TimelineProxyError> {
         MXLog.info("Sending read receipt for eventID: \(eventID)")
         

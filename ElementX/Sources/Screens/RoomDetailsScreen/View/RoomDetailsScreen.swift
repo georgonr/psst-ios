@@ -8,6 +8,7 @@
 
 import Compound
 import MatrixRustSDK
+import PsstOrganize
 import SwiftUI
 
 struct RoomDetailsScreen: View {
@@ -16,6 +17,10 @@ struct RoomDetailsScreen: View {
     var psstPrivacy: PsstRoomPrivacySettingsModel?
     /// PSST (L1): psst lab — LoRa link with the DM contact.
     var psstLab: PsstLabLoRaLinkModel?
+    /// PSST (L2-B): no forwarding / saving (admins change it, everybody sees it).
+    var psstNoForward: PsstNoForwardSettingModel?
+    /// PSST (L2-A): psst lab — channel info (members, link, mute) and the topics toggle.
+    var psstRooms: PsstRoomsDetailsModel?
     
     @State private var isTopicExpanded = false
     
@@ -42,8 +47,26 @@ struct RoomDetailsScreen: View {
                 PsstRoomPrivacySection(model: psstPrivacy)
             }
             
+            if let psstNoForward {
+                PsstNoForwardSection(model: psstNoForward)
+            }
+            
             if let psstLab, let recipient = context.viewState.dmRecipientInfo?.member {
                 PsstLabLoRaSection(model: psstLab, recipientID: recipient.id)
+            }
+            
+            if let psstRooms {
+                PsstRoomsDetailsSections(model: psstRooms)
+            }
+            
+            // PSST (L2-D): psst lab — scheduled messages and local search of this chat (not for spaces)
+            if psstPrivacy != nil, let engine = PsstToolsBridge.shared.engine {
+                PsstToolsRoomSection(roomID: context.viewState.details.id, engine: engine)
+            }
+            
+            // PSST (L2-E): psst lab — clear history without leaving the chat (not for spaces)
+            if psstPrivacy != nil {
+                PsstHistoryRoomSection(roomID: context.viewState.details.id)
             }
             
             securitySection

@@ -8,6 +8,7 @@
 
 import Foundation
 import OrderedCollections
+import PsstContent
 import SwiftUI
 
 struct TextRoomTimelineView: View, TextBasedRoomTimelineViewProtocol {
@@ -26,7 +27,9 @@ struct TextRoomTimelineView: View, TextBasedRoomTimelineViewProtocol {
     var body: some View {
         TimelineStyler(timelineItem: timelineItem) {
             VStack(alignment: .leading, spacing: 8) {
-                if let attributedString = timelineItem.content.formattedBody {
+                if let checklist = timelineItem.psstChecklist { // PSST (L2c): psst lab checklist
+                    PsstChecklistTimelineContent(timelineItem: timelineItem, state: checklist)
+                } else if let attributedString = timelineItem.content.formattedBody {
                     FormattedBodyText(attributedString: attributedString,
                                       trailingReservedSize: timelineItem.trailingReservedSize,
                                       boostFontSize: timelineItem.shouldBoost)

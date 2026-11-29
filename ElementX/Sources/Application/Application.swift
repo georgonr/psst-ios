@@ -19,7 +19,16 @@ struct Application: App {
     private var appCoordinator: AppCoordinatorProtocol!
     
     init() {
-        if ProcessInfo.isRunningUITests {
+        // PSST (L2): psst lab gallery — write the screen list right away (CI reads it from Documents)
+        if PsstLabGallery.requestedID != nil {
+            PsstLabGallery.writeList()
+        }
+        
+        if PsstLabGallery.requestedID != nil {
+            // PSST (L2): the gallery needs no account, sync or app lock (an unsigned simulator build has no keychain
+            // access, which would show the lock screen over the gallery)
+            appCoordinator = UnitTestsAppCoordinator(appDelegate: appDelegate)
+        } else if ProcessInfo.isRunningUITests {
             appCoordinator = UITestsAppCoordinator(appDelegate: appDelegate)
         } else if ProcessInfo.isRunningUnitTests {
             appCoordinator = UnitTestsAppCoordinator(appDelegate: appDelegate)
@@ -34,6 +43,10 @@ struct Application: App {
     
     var body: some Scene {
         WindowGroup(id: SceneDelegate.mainSceneID) {
+            // PSST (L2): psst lab gallery of the new screens (CI simulator screenshots); the app is not started then
+            if let galleryID = PsstLabGallery.requestedID {
+                PsstLabGalleryView(requestedID: galleryID)
+            } else {
             appCoordinator.toPresentable()
                 .statusBarHidden(shouldHideStatusBar)
                 .overlay(alignment: .top) {
@@ -61,6 +74,7 @@ struct Application: App {
                     appCoordinator.windowManager.configure(withOpenWindowAction: openWindow,
                                                            dismissWindowAction: dismissWindow)
                 }
+            }
         }
         .handlesExternalEvents(matching: ["*"])
         .commands {
