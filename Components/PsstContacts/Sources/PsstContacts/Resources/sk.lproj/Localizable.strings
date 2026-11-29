@@ -1,0 +1,22 @@
+/* PSST (L2-F): vlastné mená kontaktov — slovenčina */
+"contacts_section_title" = "Vlastné meno";
+"contacts_custom_name" = "Vaše meno pre kontakt";
+"contacts_original_name" = "Pôvodné meno";
+"contacts_original_name_none" = "Nenastavené";
+"contacts_user_id" = "Matrix ID";
+"contacts_edit_name" = "Upraviť meno";
+"contacts_restore_name" = "Obnoviť pôvodné meno";
+"contacts_section_footer" = "Toto meno vidíte len vy – v zozname konverzácií, v správach, v zoznamoch členov, pri hovoroch a vo vyhľadávaní. Ukladá sa šifrovane (end-to-end) v súkromnej miestnosti, ktorú prečítajú len vaše zariadenia; server ho nevidí.";
+"contacts_editor_placeholder" = "napr. Janko";
+"contacts_editor_hint" = "Toto meno nikto iný neuvidí. Ak pole necháte prázdne, použije sa pôvodné meno.";
+"contacts_editor_save" = "Uložiť";
+"contacts_editor_cancel" = "Zrušiť";
+"contacts_too_long" = "Meno môže mať najviac %1$@ znakov.";
+"contacts_status_syncing" = "Synchronizuje sa…";
+"contacts_status_pending" = "Uložené v tomto zariadení, čaká na synchronizáciu s ďalšími zariadeniami.";
+"contacts_status_waiting_for_keys" = "Vlastné mená z iných zariadení sa tu zatiaľ nedajú dešifrovať (kľúče sa ešte načítavajú). {app} to skúsi znova.";
+"contacts_status_failed" = "Synchronizácia zlyhala, {app} to skúsi znova.";
+"contacts_store_room_name" = "{app}: súkromné nastavenia";
+"contacts_store_room_topic" = "Súkromná šifrovaná miestnosť aplikácie {app} pre vaše vlastné nastavenia (kontaktné mená). Ste v nej len vy. Neopúšťajte ju, inak vaše ďalšie zariadenia mená stratia.";
+"contacts_store_notice_body" = "{app}: súkromné nastavenia (kontaktné mená). Táto šifrovaná správa je určená len pre vaše zariadenia.";
+"contacts_gallery_chats" = "Konverzácie";

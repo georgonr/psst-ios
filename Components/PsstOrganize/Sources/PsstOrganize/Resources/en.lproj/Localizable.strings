@@ -1,0 +1,66 @@
+/* PSST (L2-B): folders, saved messages, no forwarding. {app} = app name (psst / psst lab). */
+"org_on" = "On";
+"org_off" = "Off";
+"org_ok" = "OK";
+"org_done" = "Done";
+"org_cancel" = "Cancel";
+"org_save" = "Save";
+
+/* Folders */
+"org_folder_all" = "All";
+"org_folders_title" = "Folders";
+"org_folders_edit" = "Edit folders";
+"org_folders_my" = "My folders";
+"org_folders_create" = "Create folder";
+"org_folders_footer" = "Folders sort your chats into tabs above the chat list. They are synced to all your devices in your Matrix account data, which stores only the folder names, rules and room IDs — never messages.";
+"org_folders_read_only" = "These folders were saved by a newer version of {app}. Update the app to change them.";
+"org_folders_save_failed" = "The folders could not be saved. Check your connection and try again.";
+"org_folders_suggested" = "Suggested folders";
+"org_folders_add" = "Add";
+"org_folder_chat_count" = "Chats: %1$@";
+"org_folder_suggest_unread" = "Unread";
+"org_folder_suggest_direct" = "People";
+"org_folder_suggest_groups" = "Groups";
+"org_folder_suggest_channels" = "Channels";
+
+"org_editor_new" = "New folder";
+"org_editor_edit" = "Edit folder";
+"org_editor_name_header" = "Folder name";
+"org_editor_emoji" = "Emoji";
+"org_editor_name" = "Name, e.g. Work";
+"org_editor_include" = "Included chats";
+"org_editor_exclude" = "Excluded chats";
+"org_editor_preview" = "Chats in this folder now: %1$@";
+"org_editor_need_name" = "Enter a name for the folder.";
+"org_editor_need_rule" = "Include at least one type of chat or one chat.";
+
+"org_rule_direct" = "Direct chats";
+"org_rule_groups" = "Groups";
+"org_rule_channels" = "Channels";
+"org_rule_include_chats" = "Add chats";
+"org_rule_exclude_read" = "Read chats";
+"org_rule_exclude_muted" = "Muted chats";
+"org_rule_exclude_chats" = "Exclude chats";
+
+/* Saved messages */
+"org_saved_title" = "Saved";
+"org_saved_room_name" = "Saved";
+"org_saved_room_topic" = "Your saved messages. Only you are a member; end-to-end encrypted.";
+"org_saved_pinned" = "Pinned";
+"org_saved_create_hint" = "Tap to create your personal end-to-end encrypted room for saved messages.";
+"org_saved_empty_hint" = "Save messages here with “Save” in the message menu.";
+"org_saved_create_failed" = "The Saved room could not be created. Check your connection and try again.";
+"org_saved_action" = "Save to Saved";
+"org_saved_done" = "Saved";
+"org_saved_failed" = "The message could not be saved.";
+"org_saved_attribution" = "%1$@ · %2$@ · %3$@";
+
+/* No forwarding */
+"org_nf_title" = "No forwarding or saving";
+"org_nf_explanation" = "When on, {app} hides forwarding, copying, saving and sharing of the messages in this chat for all members. It only applies in {app} apps: other Matrix apps ignore it, and it cannot stop screenshots or photos of the screen — turn on screen protection too.";
+"org_nf_admins_only" = "Only admins of this chat can change it.";
+"org_nf_failed" = "The setting could not be changed.";
+"org_nf_menu_notice" = "Forwarding, copying and saving are turned off in this chat.";
+"org_nf_blocked" = "Not allowed in this chat.";
+"org_nf_state_on" = "%1$@ turned off forwarding and saving of messages";
+"org_nf_state_off" = "%1$@ allowed forwarding and saving of messages";

@@ -1,0 +1,92 @@
+/* PSST (L2-A): psst lab — kanály a témy. {app} = názov aplikácie, %1$@… = argumenty. Udržiavať v súlade s en.lproj. */
+
+"action_cancel" = "Zrušiť";
+"action_ok" = "OK";
+"action_done" = "Hotovo";
+"action_save" = "Uložiť";
+
+/* Kanály — vytvorenie */
+"channel_create_title" = "Nový kanál";
+"channel_create_action" = "Vytvoriť";
+"channel_create_name" = "Názov kanála";
+"channel_create_topic" = "Popis (nepovinný)";
+"channel_create_intro" = "V kanáli prispievate iba vy a správcovia, ktorých vyberiete. Ostatní čítajú, reagujú a komentujú.";
+"channel_create_access" = "Kto sa môže pripojiť";
+"channel_access_public" = "Ktokoľvek s odkazom";
+"channel_access_invite" = "Iba pozvaní";
+"channel_access_public_footer" = "Kanál nie je nikde zverejnený v zozname; ľudia sa pripájajú cez jeho odkaz psst.pro.";
+"channel_access_invite_footer" = "Ľudia sa pripoja, iba keď ich pozvete.";
+"channel_create_alias_header" = "Adresa kanála";
+"channel_create_alias" = "adresa";
+"channel_create_alias_invalid" = "Použite iba malé písmená bez diakritiky, číslice a . _ = -";
+"channel_create_link_by_id" = "Bez adresy sa odkaz vytvorí po vytvorení kanála.";
+"channel_create_e2ee" = "Šifrovaný end-to-end, ako každý chat v {app}";
+"channel_create_discussion" = "So skupinou na diskusiu ku komentárom";
+"channel_create_how_footer" = "{app} vytvorí dve šifrované miestnosti: kanál a jeho diskusnú skupinu. Ostatné aplikácie psst ich zobrazia ako dva chaty.";
+"channel_create_invalid" = "Skontrolujte názov a adresu kanála.";
+"channel_create_failed_alias" = "Kanál sa nepodarilo vytvoriť. Adresa už možno existuje.";
+"channel_create_failed_link" = "Kanál sa vytvoril, ale jeho diskusnú skupinu sa nepodarilo prepojiť. Skúste to neskôr.";
+"channel_discussion_room_name" = "%1$@ – diskusia";
+"channel_discussion_room_topic" = "Komentáre k príspevkom kanála %1$@";
+
+/* Kanály — príspevky a komentáre */
+"channel_anchor_body" = "💬 Komentáre k príspevku v kanáli %1$@: „%2$@“\n%3$@";
+"channel_comments_none" = "Komentovať";
+"channel_comments_count" = "Komentáre: %1$@";
+"channel_comments_a11y" = "%1$@, otvoriť komentáre";
+"channel_comments_title" = "Komentáre";
+"channel_comments_empty" = "Zatiaľ bez komentárov. Buďte prvý.";
+"channel_comments_footer" = "Komentáre a reakcie sú šifrované end-to-end v diskusnej skupine kanála.";
+"channel_comment_placeholder" = "Napíšte komentár";
+"channel_comment_send" = "Odoslať komentár";
+"channel_comment_failed" = "Komentár sa nepodarilo odoslať.";
+"channel_reaction_failed" = "Reakciu sa nepodarilo odoslať.";
+"channel_react_a11y" = "Reagovať %1$@";
+"channel_banner_title" = "Kanál";
+"channel_banner_admin" = "Členovia: %1$@ · môžete prispievať";
+"channel_banner_member" = "Členovia: %1$@ · prispievajú iba správcovia";
+"channel_banner_discussion" = "Diskusia";
+
+/* Kanály — podrobnosti miestnosti */
+"channel_info_header" = "Kanál";
+"channel_info_members" = "Členovia";
+"channel_info_link" = "Odkaz na pozvanie";
+"channel_info_copy" = "Kopírovať odkaz";
+"channel_info_copied" = "Skopírované";
+"channel_info_share" = "Zdieľať";
+"channel_info_mute" = "Stlmiť kanál";
+"channel_info_discussion" = "Otvoriť diskusnú skupinu";
+"channel_info_footer" = "Stlmenie platí pre kanál aj jeho diskusnú skupinu.";
+
+/* Témy */
+"topics_title" = "Témy";
+"topics_all" = "Všetko";
+"topics_new" = "Nová téma";
+"topics_open" = "Otvoriť";
+"topics_rename" = "Premenovať tému";
+"topics_close" = "Uzavrieť tému";
+"topics_reopen" = "Znova otvoriť tému";
+"topics_replies" = "Odpovede: %1$@";
+"topics_no_replies" = "Bez odpovedí";
+"topics_show_closed" = "Uzavreté (%1$@)";
+"topics_hide_closed" = "Skryť uzavreté";
+"topics_editor_placeholder" = "Názov témy";
+"topics_editor_create" = "Vytvoriť";
+"topics_editor_create_footer" = "Téma je vlákno tejto skupiny. Ostatné aplikácie psst ju zobrazia ako vlákno začínajúce 📌.";
+"topics_editor_rename_footer" = "Premenovanie upraví prvú správu témy.";
+"topics_failed" = "Tému sa nepodarilo zmeniť.";
+"topics_settings_toggle" = "Zobraziť témy ako karty";
+"topics_settings_footer" = "Vlákna tejto skupiny sa zobrazia ako témy nad správami. Zapnúť alebo vypnúť ich môžu iba správcovia.";
+
+"discussion_banner" = "Komentáre k príspevkom kanála.";
+"discussion_banner_open" = "Otvoriť kanál";
+
+/* Zoznam miestností */
+"kind_channel" = "Kanál";
+"kind_discussion" = "Diskusia ku kanálu";
+"kind_topics" = "Skupina s témami";
+"home_new_channel" = "Nový kanál";
+
+/* Galéria */
+"gallery_channel_posts" = "Príspevky kanála";
+"gallery_room_list" = "Ikony v zozname miestností";

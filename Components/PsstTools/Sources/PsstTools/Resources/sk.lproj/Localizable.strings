@@ -1,0 +1,77 @@
+/* PSST (L2-D): nástroje psst lab — naplánované správy, GIF-y, lokálne vyhľadávanie. {app} = názov aplikácie. */
+"action_cancel" = "Zrušiť";
+"action_close" = "Zavrieť";
+
+/* Vstupy v aplikácii */
+"tools_section_header" = "{app} · nástroje";
+"tools_attach_gif" = "GIF";
+"tools_attach_schedule" = "Naplánovať správu";
+"tools_scheduled_in_chat" = "Naplánované správy (%1$@)";
+"tools_search_in_chat" = "Hľadať v tomto rozhovore";
+"tools_search_local" = "Hľadať s filtrami (v tomto telefóne)";
+"tools_section_footer" = "Naplánované správy čakajú v šifrovaných rozhovoroch v tomto telefóne, v nešifrovaných na serveri psst. Vyhľadávanie pokrýva len správy, ktoré tento telefón stiahol a dešifroval.";
+"tools_gif_unavailable" = "GIF-y potrebujú spojenie so serverom psst.";
+
+/* Plánovanie */
+"schedule_title" = "Naplánovať správu";
+"schedule_edit_title" = "Upraviť naplánovanú správu";
+"schedule_message" = "Správa";
+"schedule_message_placeholder" = "Text správy";
+"schedule_when" = "Odoslať";
+"schedule_repeat" = "Opakovať";
+"schedule_repeat_never" = "Nikdy";
+"schedule_repeat_daily" = "Každý deň";
+"schedule_repeat_weekly" = "Každý týždeň";
+"schedule_repeat_monthly" = "Každý mesiac";
+"schedule_save" = "Naplánovať";
+"schedule_mode_device" = "Čaká v tomto telefóne";
+"schedule_mode_server" = "Čaká na serveri psst";
+"schedule_mode_device_explanation" = "Tento rozhovor je šifrovaný end-to-end. Text zostane do odoslania len v tomto telefóne a odíde zašifrovaný ako každá správa.";
+"schedule_mode_server_explanation" = "Tento rozhovor nie je šifrovaný end-to-end. Server psst správu uchová a odošle ju v nastavenom čase, aj keď je telefón vypnutý.";
+"schedule_footer_device" = "Telefón musí byť v tom čase online a {app} musí byť otvorená alebo smieť bežať na pozadí. iOS beh na pozadí nezaručuje — ak sa správu nepodarí odoslať načas, dostanete upozornenie a správa odíde hneď, ako {app} otvoríte.";
+"schedule_footer_server" = "Server správu odošle sám. Server ju dokáže prečítať (ako každú správu v nešifrovanom rozhovore). Opakovaná správa má na serveri vždy najbližších 10 odoslaní; aplikácia ďalšie doplní, keď beží.";
+"schedule_list_title" = "Naplánované správy";
+"schedule_list_empty" = "Žiadne naplánované správy.";
+"schedule_list_footer" = "Ťuknutím správu upravíte, potiahnutím ju odošlete hneď alebo zrušíte. Správy, ktoré čakajú v tomto telefóne, sa odošlú, len keď {app} beží.";
+"schedule_edit" = "Upraviť";
+"schedule_send_now" = "Odoslať hneď";
+"schedule_cancel_message" = "Zrušiť správu";
+"schedule_cancel_confirm" = "Zrušiť túto naplánovanú správu?";
+"schedule_store_locked" = "Naplánované správy sa nedajú čítať, kým je telefón zamknutý.";
+"schedule_problem_send_failed" = "Zatiaľ sa nepodarilo odoslať — aplikácia to skúsi znova.";
+"schedule_problem_server_rejected" = "Server správu neprijal. Skontrolujte pripojenie a skúste to znova.";
+"schedule_problem_delay_too_long" = "To je pre server príliš ďaleko (najviac jeden rok).";
+"schedule_notification_title" = "Čaká naplánovaná správa";
+"schedule_notification_body" = "Otvorte {app}, aby sa mohla odoslať.";
+
+/* GIF-y */
+"gif_title" = "GIF";
+"gif_search_placeholder" = "Hľadať GIF-y";
+"gif_idle" = "Napíšte, čo hľadáte, napr. mačka, tanec, ohňostroj.";
+"gif_no_results" = "Nič sa nenašlo.";
+"gif_failed" = "Vyhľadávanie zlyhalo. Skontrolujte spojenie so serverom psst.";
+"gif_send" = "Odoslať";
+"gif_provider" = "Wikimedia Commons";
+"gif_footer" = "GIF-y z Wikimedia Commons (slobodné licencie) cez server psst — Wikimedia nevidí, kto hľadá. GIF odíde ako šifrovaný obrázok.";
+
+/* Vyhľadávanie */
+"search_title" = "Hľadať v správach";
+"search_placeholder" = "Hľadať (s diakritikou aj bez nej)";
+"search_filter_chat" = "Rozhovor";
+"search_all_chats" = "Všetky rozhovory";
+"search_this_chat" = "Tento rozhovor";
+"search_filter_sender" = "Odosielateľ";
+"search_all_senders" = "Všetci";
+"search_type_all" = "Všetko";
+"search_type_photos" = "Fotky";
+"search_type_files" = "Súbory";
+"search_type_links" = "Odkazy";
+"search_hint" = "Napíšte slovo alebo vyberte filter.";
+"search_no_results" = "Nenašli sa žiadne správy.";
+"search_footer" = "Hľadať sa dá len v správach, ktoré tento telefón stiahol a dešifroval (indexované správy: %1$@). Index je uložený len v tomto telefóne a kým je telefón zamknutý, iOS ho drží zašifrovaný.";
+"search_settings" = "Nastavenia vyhľadávania";
+"search_backfill" = "Indexovať staršie správy";
+"search_backfill_footer" = "Keď je zapnuté, {app} na pozadí (pri nabíjaní, online) stiahne a dešifruje nedávnu históriu každého rozhovoru a pridá ju do indexu v tomto telefóne.";
+"search_indexed_count" = "Indexované správy";
+"search_wipe" = "Vymazať index";
+"search_storage_footer" = "Index sa nikdy neodosiela a nie je súčasťou záloh. Jeho vymazanie nevymaže žiadnu správu.";

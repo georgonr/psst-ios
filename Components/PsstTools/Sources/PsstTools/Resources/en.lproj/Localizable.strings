@@ -1,0 +1,77 @@
+/* PSST (L2-D): psst lab tools — scheduled messages, GIFs, local search. {app} = app name, filled in by tr. */
+"action_cancel" = "Cancel";
+"action_close" = "Close";
+
+/* Entry points in the app */
+"tools_section_header" = "{app} · tools";
+"tools_attach_gif" = "GIF";
+"tools_attach_schedule" = "Schedule message";
+"tools_scheduled_in_chat" = "Scheduled messages (%1$@)";
+"tools_search_in_chat" = "Search in this chat";
+"tools_search_local" = "Search with filters (on this phone)";
+"tools_section_footer" = "Scheduled messages wait on this phone in encrypted chats and on the psst server in unencrypted chats. The search only covers messages this phone has downloaded and decrypted.";
+"tools_gif_unavailable" = "GIFs need a connection to the psst server.";
+
+/* Scheduling */
+"schedule_title" = "Schedule message";
+"schedule_edit_title" = "Edit scheduled message";
+"schedule_message" = "Message";
+"schedule_message_placeholder" = "Text of the message";
+"schedule_when" = "Send at";
+"schedule_repeat" = "Repeat";
+"schedule_repeat_never" = "Never";
+"schedule_repeat_daily" = "Every day";
+"schedule_repeat_weekly" = "Every week";
+"schedule_repeat_monthly" = "Every month";
+"schedule_save" = "Schedule";
+"schedule_mode_device" = "Waits on this phone";
+"schedule_mode_server" = "Waits on the psst server";
+"schedule_mode_device_explanation" = "This chat is end-to-end encrypted. The text stays only on this phone until it is sent, encrypted like every message.";
+"schedule_mode_server_explanation" = "This chat is not end-to-end encrypted. The psst server keeps the message and sends it at the set time, even when this phone is off.";
+"schedule_footer_device" = "The phone must be online and {app} must be open or allowed to run in the background at that time. iOS does not guarantee background runs — if the message could not be sent in time, you get a notification and it goes out as soon as you open {app}.";
+"schedule_footer_server" = "The server sends the message on its own. The server can read it (as every message in an unencrypted chat). A repeating message keeps the next 10 occurrences on the server; the app adds more whenever it runs.";
+"schedule_list_title" = "Scheduled messages";
+"schedule_list_empty" = "No scheduled messages.";
+"schedule_list_footer" = "Tap a message to edit it, swipe to send it now or cancel it. Messages that wait on this phone are sent only while {app} runs.";
+"schedule_edit" = "Edit";
+"schedule_send_now" = "Send now";
+"schedule_cancel_message" = "Cancel message";
+"schedule_cancel_confirm" = "Cancel this scheduled message?";
+"schedule_store_locked" = "Scheduled messages can't be read while the phone is locked.";
+"schedule_problem_send_failed" = "Could not be sent yet — the app will try again.";
+"schedule_problem_server_rejected" = "The server did not accept the message. Check the connection and try again.";
+"schedule_problem_delay_too_long" = "That is too far ahead for the server (at most one year).";
+"schedule_notification_title" = "A scheduled message is waiting";
+"schedule_notification_body" = "Open {app} so it can be sent.";
+
+/* GIFs */
+"gif_title" = "GIF";
+"gif_search_placeholder" = "Search GIFs";
+"gif_idle" = "Type what you are looking for, e.g. cat, dance, fireworks.";
+"gif_no_results" = "Nothing found.";
+"gif_failed" = "Search failed. Check the connection to the psst server.";
+"gif_send" = "Send";
+"gif_provider" = "Wikimedia Commons";
+"gif_footer" = "GIFs from Wikimedia Commons (free licenses), loaded through the psst server — Wikimedia does not see who searches. The GIF is sent as an encrypted image.";
+
+/* Search */
+"search_title" = "Search messages";
+"search_placeholder" = "Search (letters with or without diacritics)";
+"search_filter_chat" = "Chat";
+"search_all_chats" = "All chats";
+"search_this_chat" = "This chat";
+"search_filter_sender" = "Sender";
+"search_all_senders" = "Everyone";
+"search_type_all" = "All";
+"search_type_photos" = "Photos";
+"search_type_files" = "Files";
+"search_type_links" = "Links";
+"search_hint" = "Type a word or choose a filter.";
+"search_no_results" = "No messages found.";
+"search_footer" = "Only messages this phone has downloaded and decrypted are searchable (indexed messages: %1$@). The index is stored only on this phone and is encrypted by iOS while the phone is locked.";
+"search_settings" = "Search settings";
+"search_backfill" = "Index older messages";
+"search_backfill_footer" = "When on, {app} downloads and decrypts the recent history of every chat in the background (charging, online) and adds it to the index on this phone.";
+"search_indexed_count" = "Indexed messages";
+"search_wipe" = "Delete the index";
+"search_storage_footer" = "The index is never uploaded and is excluded from backups. Deleting it does not delete any message.";
