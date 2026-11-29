@@ -5,7 +5,7 @@
 // 2. The names live in a private room with the user as its only member, encrypted from creation (m.room.encryption in
 //    the initial state). Each change sends the whole map as one Megolm-encrypted `m.room.message`:
 //      {"msgtype":"m.notice",
-//       "body":"psst lab: súkromné nastavenia (kontaktné mená) …",           ← neutral, never a name
+//       "body":"psst: súkromné nastavenia (kontaktné mená) …",               ← neutral, never a name
 //       "eu.macet.psst.nicknames":{"version":1,
 //                                  "names":{"@u:psst.pro":{"name":"Janko","ts":<ms>},
 //                                           "@v:psst.pro":{"ts":<ms>}},          ← restored original name (tombstone)

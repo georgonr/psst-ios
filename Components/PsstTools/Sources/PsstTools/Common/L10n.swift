@@ -3,7 +3,7 @@ import Foundation
 
 /// App name shown in texts: "psst" in psst, "psst lab" in the test app.
 public var psstToolsAppName: String {
-    (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String) ?? "psst lab"
+    (Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String) ?? "psst"
 }
 
 /// Localized text; `{app}` is replaced by the app name, `%1$@`… by the arguments (any value, via String(describing:)).
