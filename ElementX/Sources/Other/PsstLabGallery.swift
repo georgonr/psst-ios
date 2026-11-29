@@ -56,7 +56,7 @@ struct PsstLabGalleryView: View {
                 List(PsstLabGallery.screens, id: \.id) { screen in
                     NavigationLink(screen.title) { screen.view }
                 }
-                .navigationTitle("psst lab gallery")
+                .navigationTitle("psst gallery")
             }
             .onAppear { PsstLabGallery.writeList() }
         } else if let screen = PsstLabGallery.screens.first(where: { $0.id == requestedID }) {
