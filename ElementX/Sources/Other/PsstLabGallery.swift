@@ -11,6 +11,7 @@
 // Only reacts to the launch argument; a normal start never sees it.
 
 import Foundation
+import PsstCommunities
 import PsstContacts
 import PsstContent
 import PsstHistory
@@ -32,6 +33,7 @@ enum PsstLabGallery {
         PsstRoomsGallery.screens + PsstOrganizeGallery.screens + PsstContentGallery.screens + PsstToolsGallery.screens
             + PsstHistoryGallery.screens
             + PsstContactsGallery.screens
+            + PsstCommunitiesGallery.screens // PSST (R-2701)
     }
 
     @MainActor

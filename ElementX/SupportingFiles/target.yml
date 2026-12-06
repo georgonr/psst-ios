@@ -247,6 +247,8 @@ targets:
     - package: PsstOrganize
     # PSST (L2-A): psst lab — channels and topics
     - package: PsstRooms
+    # PSST (R-2701): communities, welcome message, forwarding with source
+    - package: PsstCommunities
     # PSST (L2-D): psst lab tools
     - package: PsstTools
     # PSST (L2-E): psst lab — clear history
