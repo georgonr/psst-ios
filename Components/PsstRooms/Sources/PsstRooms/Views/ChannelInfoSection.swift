@@ -30,6 +30,9 @@ public final class PsstChannelInfoModel: ObservableObject {
         if await setMuted(target) { isMuted = target }
     }
 
+    /// PSST (R-2701 B2): "N odberateľov / N subscribers".
+    public var subscribersLabel: String { roomsPlural("channel_subscribers", memberCount) }
+
     public func copyLink() {
         guard let link else { return }
         copyToPasteboard?(link)
@@ -46,11 +49,8 @@ public struct PsstChannelInfoSection: View {
 
     public var body: some View {
         Section {
-            LabeledContent {
-                Text(verbatim: "\(model.memberCount)")
-            } label: {
-                Label(roomsTr("channel_info_members"), systemImage: "person.2")
-            }
+            // PSST (R-2701 B2): "N odberateľov / N subscribers"
+            Label(model.subscribersLabel, systemImage: "person.2")
 
             if let link = model.link {
                 VStack(alignment: .leading, spacing: 4) {

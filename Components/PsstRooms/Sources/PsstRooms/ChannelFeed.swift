@@ -47,6 +47,9 @@ public final class PsstChannelFeed: ObservableObject {
 
     public var hasDiscussion: Bool { discussionRoomID != nil }
 
+    /// PSST (R-2701 B2): "N odberateľov / N subscribers" — the joined members of the channel room.
+    public var subscribersLabel: String { roomsPlural("channel_subscribers", memberCount) }
+
     public func update(state: PsstChannelState) {
         discussionRoomID = state.discussionRoomID
         via = state.via

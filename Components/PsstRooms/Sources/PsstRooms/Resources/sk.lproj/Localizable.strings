@@ -32,7 +32,9 @@
 /* Kanály — príspevky a komentáre */
 "channel_anchor_body" = "💬 Komentáre k príspevku v kanáli %1$@: „%2$@“\n%3$@";
 "channel_comments_none" = "Komentovať";
-"channel_comments_count" = "Komentáre: %1$@";
+"channel_comments_one" = "%1$@ komentár";
+"channel_comments_few" = "%1$@ komentáre";
+"channel_comments_other" = "%1$@ komentárov";
 "channel_comments_a11y" = "%1$@, otvoriť komentáre";
 "channel_comments_title" = "Komentáre";
 "channel_comments_empty" = "Zatiaľ bez komentárov. Buďte prvý.";
@@ -43,14 +45,16 @@
 "channel_reaction_failed" = "Reakciu sa nepodarilo odoslať.";
 "channel_react_a11y" = "Reagovať %1$@";
 "channel_banner_title" = "Kanál";
-"channel_banner_admin" = "Členovia: %1$@ · môžete prispievať";
-"channel_banner_member" = "Členovia: %1$@ · prispievajú iba správcovia";
+"channel_banner_admin" = "%1$@ · môžete prispievať";
+"channel_banner_member" = "%1$@ · prispievajú iba správcovia";
 "channel_banner_discussion" = "Diskusia";
 
 /* Kanály — podrobnosti miestnosti */
 "channel_info_header" = "Kanál";
-"channel_info_members" = "Členovia";
-"channel_info_link" = "Odkaz na pozvanie";
+"channel_subscribers_one" = "%1$@ odberateľ";
+"channel_subscribers_few" = "%1$@ odberatelia";
+"channel_subscribers_other" = "%1$@ odberateľov";
+"channel_info_link" = "Odkaz na kanál";
 "channel_info_copy" = "Kopírovať odkaz";
 "channel_info_copied" = "Skopírované";
 "channel_info_share" = "Zdieľať";

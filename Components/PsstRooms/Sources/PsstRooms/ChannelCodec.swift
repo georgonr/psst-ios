@@ -93,6 +93,8 @@ public struct PsstRoomCreationSpec: Equatable, Sendable {
         case invite
         /// Only members of the given room may join (MSC3083 `restricted`).
         case restricted(roomID: String)
+        /// PSST (R-2701): anyone may ask to join, an admin approves (`knock`).
+        case knock
     }
 
     public enum Preset: Equatable, Sendable {
@@ -169,14 +171,18 @@ public struct PsstChannelCreationRequest: Equatable, Sendable {
     public var access: PsstChannelAccess
     public var aliasLocalPart: String
     public var creatorUserID: String
+    /// PSST (R-2701): a channel of a community. An invite-only channel (and the announcements channel) becomes
+    /// `restricted` to the members of this space; a public channel stays `public`.
+    public var communitySpaceID: String?
 
     public init(name: String, topic: String = "", access: PsstChannelAccess = .publicLink, aliasLocalPart: String = "",
-                creatorUserID: String) {
+                creatorUserID: String, communitySpaceID: String? = nil) {
         self.name = name
         self.topic = topic
         self.access = access
         self.aliasLocalPart = aliasLocalPart
         self.creatorUserID = creatorUserID
+        self.communitySpaceID = communitySpaceID
     }
 
     public var serverName: String { PsstRoomsText.serverName(ofUserID: creatorUserID) ?? "psst.pro" }
@@ -234,10 +240,18 @@ public enum PsstChannelSpecs {
     public static func channelRoom(_ request: PsstChannelCreationRequest) -> PsstRoomCreationSpec {
         let isPublic = request.access == .publicLink
         let topic = request.topic.trimmingCharacters(in: .whitespacesAndNewlines)
+        // PSST (R-2701): a private channel of a community is open to the community members.
+        let joinRule: PsstRoomCreationSpec.JoinRule = if isPublic {
+            .publicJoin
+        } else if let space = request.communitySpaceID {
+            .restricted(roomID: space)
+        } else {
+            .invite
+        }
         return PsstRoomCreationSpec(name: request.trimmedName,
                                     topic: topic.isEmpty ? nil : topic,
                                     preset: isPublic ? .publicChat : .privateChat,
-                                    joinRule: isPublic ? .publicJoin : .invite,
+                                    joinRule: joinRule,
                                     historyVisibility: "shared",
                                     aliasLocalPart: request.normalizedAlias,
                                     powerLevels: PsstPowerLevelsSpec(usersDefault: 0,

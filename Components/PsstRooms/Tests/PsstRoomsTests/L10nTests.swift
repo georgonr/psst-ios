@@ -34,15 +34,21 @@ import Testing
     @Test func allKeysUsedInCodeExistAndAllKeysAreUsed() throws {
         let en = try table("en")
         let re = try NSRegularExpression(pattern: #"roomsTr\("([a-z0-9_]+)""#)
+        let plural = try NSRegularExpression(pattern: #"roomsPlural\("([a-z0-9_]+)""#)
         var used = Set<String>()
         for file in Self.swiftFiles("Sources") + Self.appFiles.flatMap(Self.swiftFiles) {
             let s = try String(contentsOf: file, encoding: .utf8)
             for m in re.matches(in: s, range: NSRange(s.startIndex..., in: s)) { used.insert(String(s[Range(m.range(at: 1), in: s)!])) }
+            // PSST (R-2701): roomsPlural("base", n) uses base_one / base_few / base_other.
+            for m in plural.matches(in: s, range: NSRange(s.startIndex..., in: s)) {
+                let base = String(s[Range(m.range(at: 1), in: s)!])
+                used.formUnion(["\(base)_one", "\(base)_few", "\(base)_other"])
+            }
         }
         #expect(used.count > 60)
         #expect(used.subtracting(en.keys).isEmpty, "missing: \(used.subtracting(en.keys).sorted())")
         #expect(Set(en.keys).subtracting(used).isEmpty, "unused: \(Set(en.keys).subtracting(used).sorted())")
-        #expect(roomsTr("channel_comments_count", 3).contains("3"))
+        #expect(roomsPlural("channel_comments", 3).contains("3"))
     }
 
     /// The app recognises anchors in the discussion timeline by this prefix before parsing their JSON.
@@ -99,5 +105,43 @@ import Testing
             }
         }
         #expect(hits.isEmpty, "unlocalized view texts: \(hits)")
+    }
+
+    // MARK: PSST (R-2701): plural forms (B2 subscribers, B4 comments)
+
+    @Test func slovakPluralCategories() {
+        #expect(PsstPlural.category(0, language: "sk") == .other)
+        #expect(PsstPlural.category(1, language: "sk") == .one)
+        for n in 2...4 { #expect(PsstPlural.category(n, language: "sk") == .few) }
+        for n in [5, 11, 21, 22, 100] { #expect(PsstPlural.category(n, language: "sk") == .other) }
+        #expect(PsstPlural.category(1, language: "en") == .one)
+        #expect(PsstPlural.category(2, language: "en") == .other)
+        #expect(PsstPlural.category(0, language: "en") == .other)
+    }
+
+    @Test func slovakAndEnglishPluralTexts() throws {
+        let sk = try RoomsL10nTests().table("sk"), en = try RoomsL10nTests().table("en")
+        func fill(_ s: String?, _ n: Int) -> String { (s ?? "").replacingOccurrences(of: "%1$@", with: "\(n)") }
+        #expect(fill(sk["channel_comments_one"], 1) == "1 komentár")
+        #expect(fill(sk["channel_comments_few"], 3) == "3 komentáre")
+        #expect(fill(sk["channel_comments_other"], 5) == "5 komentárov")
+        #expect(sk["channel_comments_none"] == "Komentovať")
+        #expect(fill(en["channel_comments_one"], 1) == "1 comment")
+        #expect(fill(en["channel_comments_other"], 7) == "7 comments")
+        #expect(en["channel_comments_none"] == "Comment")
+        #expect(fill(sk["channel_subscribers_one"], 1) == "1 odberateľ")
+        #expect(fill(sk["channel_subscribers_few"], 2) == "2 odberatelia")
+        #expect(fill(sk["channel_subscribers_other"], 5) == "5 odberateľov")
+        #expect(fill(sk["channel_subscribers_other"], 0) == "0 odberateľov")
+        #expect(fill(en["channel_subscribers_one"], 1) == "1 subscriber")
+        #expect(fill(en["channel_subscribers_other"], 12) == "12 subscribers")
+    }
+
+    @Test func commentsLabelUsesPluralForms() {
+        #expect(PsstChannelPostSummary.empty.commentsLabel == roomsTr("channel_comments_none"))
+        let one = PsstChannelPostSummary(anchorEventID: "$a", commentCount: 1, reactions: [])
+        #expect(one.commentsLabel == roomsPlural("channel_comments", 1))
+        #expect(one.commentsLabel.contains("1"))
+        #expect(roomsPlural("channel_comments", 3, language: "sk") == roomsTr("channel_comments_few", 3))
     }
 }

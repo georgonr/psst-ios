@@ -32,7 +32,9 @@
 /* Channels — posts and comments */
 "channel_anchor_body" = "💬 Comments on a post in %1$@: “%2$@”\n%3$@";
 "channel_comments_none" = "Comment";
-"channel_comments_count" = "Comments: %1$@";
+"channel_comments_one" = "%1$@ comment";
+"channel_comments_few" = "%1$@ comments";
+"channel_comments_other" = "%1$@ comments";
 "channel_comments_a11y" = "%1$@, open comments";
 "channel_comments_title" = "Comments";
 "channel_comments_empty" = "No comments yet. Be the first.";
@@ -43,14 +45,16 @@
 "channel_reaction_failed" = "The reaction could not be sent.";
 "channel_react_a11y" = "React with %1$@";
 "channel_banner_title" = "Channel";
-"channel_banner_admin" = "Members: %1$@ · you can post";
-"channel_banner_member" = "Members: %1$@ · only admins post";
+"channel_banner_admin" = "%1$@ · you can post";
+"channel_banner_member" = "%1$@ · only admins post";
 "channel_banner_discussion" = "Discussion";
 
 /* Channels — room details */
 "channel_info_header" = "Channel";
-"channel_info_members" = "Members";
-"channel_info_link" = "Invite link";
+"channel_subscribers_one" = "%1$@ subscriber";
+"channel_subscribers_few" = "%1$@ subscribers";
+"channel_subscribers_other" = "%1$@ subscribers";
+"channel_info_link" = "Channel link";
 "channel_info_copy" = "Copy link";
 "channel_info_copied" = "Copied";
 "channel_info_share" = "Share";

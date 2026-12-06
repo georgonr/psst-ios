@@ -111,7 +111,7 @@ public struct PsstChannelBanner: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(roomsTr("channel_banner_title"))
                     .font(.footnote.weight(.semibold))
-                Text(canPost ? roomsTr("channel_banner_admin", feed.memberCount) : roomsTr("channel_banner_member", feed.memberCount))
+                Text(canPost ? roomsTr("channel_banner_admin", feed.subscribersLabel) : roomsTr("channel_banner_member", feed.subscribersLabel))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

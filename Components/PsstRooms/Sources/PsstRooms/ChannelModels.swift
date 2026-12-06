@@ -79,8 +79,9 @@ public struct PsstChannelPostSummary: Equatable, Sendable {
         self.latestCommentBody = latestCommentBody
     }
 
+    /// "Komentovať" for none, then "1 komentár", "2 komentáre", "5 komentárov" (PSST R-2701 B4).
     public var commentsLabel: String {
-        commentCount == 0 ? roomsTr("channel_comments_none") : roomsTr("channel_comments_count", commentCount)
+        commentCount == 0 ? roomsTr("channel_comments_none") : roomsPlural("channel_comments", commentCount)
     }
 }
 

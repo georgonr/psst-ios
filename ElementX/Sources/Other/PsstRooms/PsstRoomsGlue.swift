@@ -459,6 +459,7 @@ final class PsstChannelSDKCreator: PsstChannelCreator {
         case .publicJoin: .public
         case .invite: .invite
         case .restricted(let roomID): .restricted(rules: [.roomMembership(roomID: roomID)])
+        case .knock: .knock // PSST (R-2701): "private — on approval" groups of a community
         }
         let levels = spec.powerLevels
         let parameters = CreateRoomParameters(name: spec.name,
