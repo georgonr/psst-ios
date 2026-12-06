@@ -8,6 +8,7 @@
 //   room by alias       https://psst.pro/r/%23general:psst.pro
 //   room by id          https://psst.pro/r/!AbCd:psst.pro?via=psst.pro
 //   event in a room     https://psst.pro/r/!AbCd:psst.pro/$evtId?via=psst.pro   (or /r/%23general:psst.pro/$evtId)
+//   community (R-2701)  https://psst.pro/c/!Space:psst.pro?via=psst.pro             (or /c/%23club:psst.pro?via=psst.pro)
 // Each identifier is one path segment, encoded like JavaScript's encodeURIComponent except that @ ! $ : stay literal.
 //
 // Accepted when parsing: the generated form, the fragment form https://psst.pro/r/#general:psst.pro[/$evt], the host
@@ -33,6 +34,22 @@ public enum PsstLinks {
 
         var path: String
         var allowsVia = false
+        // PSST (R-2701): community links (`/c/`) are a room ID or an alias, always with `via` (spec R-2701 §Links).
+        if link.isCommunity {
+            switch link.id {
+            case .room(let roomID):
+                path = "/c/" + encodeSegment(roomID)
+            case .roomAlias(let alias):
+                path = "/c/" + encodeSegment(alias)
+            default:
+                return nil
+            }
+            let via = link.via.filter { !$0.isEmpty }
+            if !via.isEmpty {
+                path += "?" + via.map { "via=" + encodeSegment($0) }.joined(separator: "&")
+            }
+            return baseURLString + path
+        }
         switch link.id {
         case .user(let userID):
             path = "/u/" + encodeSegment(userID)
@@ -79,6 +96,11 @@ public enum PsstLinks {
         permalink(for: .event(eventID, inRoomAlias: roomAlias))
     }
 
+    /// PSST (R-2701): https://psst.pro/c/<space ID or alias>?via=<server> — the invite link of a community.
+    public static func communityPermalink(_ spaceIDOrAlias: String, via: [String]) -> String? {
+        permalink(for: .community(spaceIDOrAlias, via: via))
+    }
+
     /// Converts any accepted permalink (e.g. the matrix.to string the Matrix SDK returns, with the via servers it
     /// computed) into the psst.pro link. Returns nil for anything that is not a Matrix permalink.
     public static func psstPermalink(convertingPermalink string: String,
@@ -119,7 +141,7 @@ public enum PsstLinks {
             let fragmentSegments = fragmentPath.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
             let decoded = fragmentSegments.compactMap { $0.removingPercentEncoding }
             guard decoded.count == fragmentSegments.count, var first = decoded.first else { return nil }
-            if kind == "r", !first.hasPrefix("#"), !first.hasPrefix("!") {
+            if kind == "r" || kind == "c", !first.hasPrefix("#"), !first.hasPrefix("!") { // PSST (R-2701): also /c/#alias
                 first = "#" + first
             } else if kind == "u", !first.hasPrefix("@") {
                 first = "@" + first
@@ -134,6 +156,8 @@ public enum PsstLinks {
             link = .init(id: .user(identifiers[0]), via: via)
         case ("r", 1), ("r", 2):
             link = roomLink(identifiers, via: via)
+        case ("c", 1): // PSST (R-2701): community (space) — opens the community preview
+            link = roomLink(identifiers, via: via).map { PsstLink(id: $0.id, via: via, isCommunity: true) }
         default:
             link = nil
         }

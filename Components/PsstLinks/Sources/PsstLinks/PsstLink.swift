@@ -24,10 +24,14 @@ public struct PsstLink: Hashable, Sendable {
     public var id: Identifier
     /// Servers to join / look up a room through (`via` parameters).
     public var via: [String]
+    /// PSST (R-2701): a community link (`/c/…`): the room is expected to be a space and opens as a community preview.
+    /// `/r/` links to a space open the same preview (the room type decides, not the link), so this is only a hint.
+    public var isCommunity: Bool
 
-    public init(id: Identifier, via: [String] = []) {
+    public init(id: Identifier, via: [String] = [], isCommunity: Bool = false) {
         self.id = id
         self.via = via
+        self.isCommunity = isCommunity
     }
 
     public static func user(_ userID: String) -> PsstLink {
@@ -48,6 +52,11 @@ public struct PsstLink: Hashable, Sendable {
 
     public static func event(_ eventID: String, inRoomAlias alias: String) -> PsstLink {
         .init(id: .eventOnRoomAlias(alias: alias, eventID: eventID))
+    }
+
+    /// PSST (R-2701): a community (space) by room ID or alias.
+    public static func community(_ spaceIDOrAlias: String, via: [String] = []) -> PsstLink {
+        .init(id: spaceIDOrAlias.hasPrefix("#") ? .roomAlias(spaceIDOrAlias) : .room(spaceIDOrAlias), via: via, isCommunity: true)
     }
 
     /// Whether every identifier has the right sigil (and a server part where Matrix requires one).
