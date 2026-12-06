@@ -1331,7 +1331,10 @@ extension TimelineViewModel {
         }
         
         guard !contents.isEmpty else { return nil }
-        return .init(ids: ids, roomID: roomProxy.id, contents: contents)
+        // PSST (R-2701 B3): forwarding channel posts carries the source (channel, post link)
+        let timelineController = timelineController
+        let psstRawContents = PsstForwardingGlue.rawContents(for: ids, roomProxy: roomProxy) { timelineController.debugInfo(for: $0) }
+        return .init(ids: ids, roomID: roomProxy.id, contents: contents, psstRawContents: psstRawContents)
     }
     
     private func forwardMessage(itemID: TimelineItemIdentifier) async {

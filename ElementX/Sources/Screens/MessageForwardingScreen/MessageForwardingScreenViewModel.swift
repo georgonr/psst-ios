@@ -137,6 +137,17 @@ class MessageForwardingScreenViewModel: MessageForwardingScreenViewModelType, Me
                 continue
             }
             
+            // PSST (R-2701 B3): channel posts are forwarded with their source
+            if let psstRawContents = forwardingPayload.psstRawContents {
+                if await PsstForwardingGlue.send(psstRawContents, to: targetRoomProxy) {
+                    succeededRoomIdentifiers.append(roomID)
+                } else {
+                    MXLog.error("Failed forwarding channel posts")
+                    hasFailures = true
+                }
+                continue
+            }
+            
             // The contents are already in timeline order and the send queue preserves it.
             for content in forwardingPayload.contents {
                 if case .failure(let error) = await targetRoomProxy.timeline.sendMessageEventContent(content) {

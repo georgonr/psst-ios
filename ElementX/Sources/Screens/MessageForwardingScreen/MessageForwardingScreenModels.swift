@@ -74,6 +74,16 @@ struct MessageForwardingPayload: Hashable {
     let roomID: String
     /// The contents to be forwarded, in timeline order.
     let contents: [RoomMessageEventContentWithoutRelation]
+    /// PSST (R-2701 B3): posts of a channel, as raw `m.room.message` contents carrying `eu.macet.psst.forwarded_from`
+    /// and the "— <channel>: <link>" footer. When set, they are sent instead of `contents`.
+    var psstRawContents: [String]?
+    
+    init(ids: [TimelineItemIdentifier], roomID: String, contents: [RoomMessageEventContentWithoutRelation], psstRawContents: [String]? = nil) {
+        self.ids = ids
+        self.roomID = roomID
+        self.contents = contents
+        self.psstRawContents = psstRawContents
+    }
     
     static func == (lhs: MessageForwardingPayload, rhs: MessageForwardingPayload) -> Bool {
         lhs.ids == rhs.ids && lhs.roomID == rhs.roomID

@@ -35,6 +35,15 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         case .msgLike(let messageLikeContent):
             switch messageLikeContent.kind {
             case .message(let messageContent):
+                // PSST (R-2701 B3): remember "Preposlané z <kanál>" for posts forwarded from a channel
+                let psstIsMedia: Bool = switch messageContent.msgType {
+                case .image, .video, .audio, .file: true
+                default: false
+                }
+                if PsstForwardingGlue.mayBeForwarded(body: messageContent.body, isMedia: psstIsMedia) {
+                    PsstForwardingGlue.record(eventID: eventItemProxy.id.eventID, eventJSON: eventItemProxy.debugInfo.originalJSON,
+                                              body: messageContent.body)
+                }
                 return buildMessageTimelineItem(eventItemProxy, messageLikeContent, messageContent, isOutgoing)
             case .sticker(let body, let imageInfo, let mediaSource):
                 return buildStickerTimelineItem(eventItemProxy, messageLikeContent, body, imageInfo, mediaSource, isOutgoing)

@@ -176,6 +176,11 @@ struct TimelineItemBubbledStylerView<Content: View>: View {
     private var messageBubbleWithReactions: some View {
         // Figma overlaps reactions by 3
         VStack(alignment: alignment, spacing: -3) {
+            // PSST (R-2701 B3): "Preposlané z <kanál>" above posts forwarded from a channel
+            if let psstEventID = timelineItem.id.eventID {
+                PsstForwardedFromHost(eventID: psstEventID)
+                    .padding(.bottom, 3)
+            }
             messageBubbleWithActions
                 .timelineItemAccessibility(timelineItem, selection: accessibilitySelection) {
                     if isMessageSelectionActive {
