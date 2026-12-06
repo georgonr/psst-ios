@@ -176,6 +176,12 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
         
         setupPsstOrganize()
         PsstContactsSession.shared.configure(clientProxy: userSession.clientProxy) // PSST (L2-F): custom contact names
+        // PSST (R-2701): the "Komunity" filter — joined communities with the unread sum of their rooms
+        PsstCommunitiesHomeFeeder.shared.start(clientProxy: userSession.clientProxy,
+                                               roomListChanges: roomSummaryProvider?.roomListPublisher.map { _ in () }.eraseToAnyPublisher()
+                                                   ?? Empty().eraseToAnyPublisher()) { [weak self] spaceID in
+            Task { await self?.psstPresentCommunity(spaceID) }
+        }
         
         // PSST (L2-E): psst lab — room list previews hide cleared history (cutoffs also arrive from other devices)
         NotificationCenter.default.publisher(for: PsstHistoryTimeline.didChangeNotification)
@@ -568,6 +574,17 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
             default:
                 displayError()
             }
+        }
+    }
+    
+    /// PSST (R-2701): opens a community (space) from the "Komunity" filter.
+    private func psstPresentCommunity(_ spaceID: String) async {
+        switch await userSession.clientProxy.spaceService.spaceRoomList(spaceID: spaceID) {
+        case .success(let spaceRoomListProxy):
+            actionsSubject.send(.presentSpace(spaceRoomListProxy))
+        case .failure(let error):
+            MXLog.error("PSST: failed to open the community: \(error)")
+            displayError()
         }
     }
     

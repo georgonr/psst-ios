@@ -37,6 +37,8 @@ struct SpaceAddRoomsScreen: View {
                 .listRowInsets(EdgeInsets())
             }
             
+            PsstCommunityOpenToMembersSection() // PSST (R-2701): "Sprístupniť členom komunity" (default on)
+            
             if !context.viewState.roomsSection.rooms.isEmpty {
                 roomsSection
             }

@@ -8,6 +8,7 @@
 
 import Combine
 import Compound
+import PsstCommunities
 import SwiftUI
 
 struct SpaceRoomCell: View {
@@ -140,7 +141,8 @@ struct SpaceRoomCell: View {
     private var accessory: some View {
         switch spaceServiceRoom.state {
         case .none, .left, .invited:
-            Button(L10n.actionJoin) { action(.join(spaceServiceRoom)) }
+            // PSST (R-2701): "Požiadať o vstup" for rooms joined on approval (knock)
+            Button(psstJoinTitle) { action(.join(spaceServiceRoom)) }
                 .font(.compound.bodyLG)
                 .foregroundStyle(.compound.textActionAccent)
                 .opacity(isJoining ? 0 : 1)
@@ -149,9 +151,20 @@ struct SpaceRoomCell: View {
                         ProgressView()
                     }
                 }
-        case .joined, .knocked, .banned:
+        case .knocked:
+            // PSST (R-2701): the request is pending
+            Text(PsstCommunityChildAction.pending.title ?? "")
+                .font(.compound.bodyMD)
+                .foregroundStyle(.compound.textSecondary)
+        case .joined, .banned:
             EmptyView()
         }
+    }
+    
+    /// PSST (R-2701): "Pridať sa" or "Požiadať o vstup".
+    private var psstJoinTitle: String {
+        let psstAction = PsstCommunityChildButtons.action(for: spaceServiceRoom)
+        return psstAction == .requestToJoin ? (psstAction.title ?? L10n.actionJoin) : L10n.actionJoin
     }
 }
 

@@ -15,6 +15,8 @@ class SpaceAddRoomsScreenViewModel: SpaceAddRoomsScreenViewModelType, SpaceAddRo
     private let spaceServiceProxy: SpaceServiceProxyProtocol
     private let roomSummaryProvider: RoomSummaryProviderProtocol
     private let userIndicatorController: UserIndicatorControllerProtocol
+    /// PSST (R-2701): parent link and "Sprístupniť členom komunity" after adding.
+    private let psstClientProxy: ClientProxyProtocol
     
     private var suggestedRooms: [SpaceAddRoomsScreenRoom] = []
     /// Keep known children excluded while the space list resets and reloads after saving.
@@ -32,6 +34,7 @@ class SpaceAddRoomsScreenViewModel: SpaceAddRoomsScreenViewModelType, SpaceAddRo
         self.spaceRoomListProxy = spaceRoomListProxy
         existingRoomIDs = Set(spaceRoomListProxy.spaceRoomsPublisher.value.map(\.id))
         spaceServiceProxy = userSession.clientProxy.spaceService
+        psstClientProxy = userSession.clientProxy
         self.roomSummaryProvider = roomSummaryProvider
         self.userIndicatorController = userIndicatorController
         
@@ -148,6 +151,7 @@ class SpaceAddRoomsScreenViewModel: SpaceAddRoomsScreenViewModelType, SpaceAddRo
             switch await spaceServiceProxy.addChild(room.id, to: spaceRoomListProxy.id) {
             case .success:
                 existingRoomIDs.insert(room.id)
+                await PsstCommunityAddOptions.afterAdding(roomID: room.id, to: spaceRoomListProxy.id, clientProxy: psstClientProxy) // PSST (R-2701)
             case .failure(let error):
                 MXLog.error("Failed adding room to space: \(error)")
                 showErrorIndicator()

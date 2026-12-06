@@ -7,6 +7,7 @@
 //
 
 import Compound
+import PsstCommunities
 import PsstOrganize
 import Sentry
 import SwiftUI
@@ -16,6 +17,8 @@ struct HomeScreenContent: View {
     let scrollViewAdapter: ScrollViewAdapter
     /// PSST (L2-B): folder tabs and the pinned Saved room.
     @ObservedObject var psstFolders = PsstOrganizeSession.shared.folders
+    /// PSST (R-2701): the "Komunity" filter.
+    @ObservedObject var psstCommunities = PsstCommunitiesHome.shared
     
     @State private var topSectionHeight: CGFloat = 0
     
@@ -52,7 +55,9 @@ struct HomeScreenContent: View {
                 case .rooms:
                     LazyVStack(spacing: 0) {
                         Section {
-                            if context.viewState.shouldShowEmptyFilterState {
+                            if psstCommunities.isShowingCommunities, !context.viewState.bindings.isSearchFieldFocused {
+                                PsstCommunitiesListView(model: psstCommunities.list) // PSST (R-2701): the "Komunity" filter
+                            } else if context.viewState.shouldShowEmptyFilterState {
                                 RoomListFiltersEmptyStateView(state: context.filtersState)
                                     .frame(maxWidth: .infinity, minHeight: max(0, geometry.size.height - topSectionHeight))
                             } else {
@@ -122,6 +127,12 @@ struct HomeScreenContent: View {
             VStack(spacing: 0) {
                 if context.viewState.shouldShowFilters {
                     PsstFolderTabsView(model: psstFolders)
+                    
+                    // PSST (R-2701): "Komunity" — the joined communities instead of the chats
+                    PsstCommunitiesFilterChip(home: psstCommunities)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 4)
                     
                     RoomListFiltersView(state: $context.filtersState)
                 }

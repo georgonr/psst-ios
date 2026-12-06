@@ -7,6 +7,7 @@
 //
 
 import Combine
+import PsstCommunities
 import SwiftUI
 
 typealias SpaceScreenViewModelType = StateStoreViewModelV2<SpaceScreenViewState, SpaceScreenViewAction>
@@ -72,12 +73,29 @@ class SpaceScreenViewModel: SpaceScreenViewModelType, SpaceScreenViewModelProtoc
             .weakAssign(to: \.state.selectedSpaceRoomID, on: self)
             .store(in: &cancellables)
         
+        // PSST (R-2701): psst community — announcements first, /c/ link, auto-join of the announcements channel, admins,
+        // welcome message, new channel / group (PsstCommunitiesGlue.swift).
+        let psstCommunity = PsstCommunitySpaceSession(spaceID: spaceRoomListProxy.id, clientProxy: userSession.clientProxy)
+        psstCommunity.currentRooms = { [weak self] in self?.state.rooms ?? [] }
+        psstCommunity.reloadRooms = { [weak self] in self?.resetRoomList() }
+        psstCommunity.openRoom = { [weak self] roomID in self?.actionsSubject.send(.selectRoom(roomID: roomID)) }
+        state.psstCommunity = psstCommunity
+        psstCommunity.$announcementsRoomID
+            .receive(on: DispatchQueue.main)
+            .weakAssign(to: \.state.psstAnnouncementsRoomID, on: self)
+            .store(in: &cancellables)
+        psstCommunity.$link
+            .compactMap { $0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] link in self?.state.permalink = link } // https://psst.pro/c/…
+            .store(in: &cancellables)
+        
         Task { [self] in
             if case let .joined(roomProxy) = await userSession.clientProxy.roomForIdentifier(spaceRoomListProxy.id) {
                 // Required to listen for membership updates in the members flow
                 await roomProxy.subscribeForUpdates()
                 state.roomProxy = roomProxy
-                if case let .success(permalinkURL) = await roomProxy.permalink() {
+                if state.psstCommunity?.link == nil, case let .success(permalinkURL) = await roomProxy.permalink() {
                     state.permalink = permalinkURL
                 }
                 
@@ -181,6 +199,16 @@ class SpaceScreenViewModel: SpaceScreenViewModelType, SpaceScreenViewModelProtoc
     private func join(_ spaceServiceRoom: SpaceServiceRoom) async {
         state.joiningRoomIDs.insert(spaceServiceRoom.id)
         defer { state.joiningRoomIDs.remove(spaceServiceRoom.id) }
+        
+        // PSST (R-2701): "Požiadať o vstup" — knock on approval-only rooms; the row then shows the pending request.
+        if PsstCommunityChildButtons.action(for: spaceServiceRoom) == .requestToJoin {
+            guard case .success = await clientProxy.knockRoom(spaceServiceRoom.id, via: spaceServiceRoom.via, message: nil) else {
+                showFailureIndicator()
+                return
+            }
+            await spaceRoomListProxy.reset()
+            return
+        }
         
         guard case .success = await clientProxy.joinRoom(spaceServiceRoom.id, via: spaceServiceRoom.via) else {
             showFailureIndicator()

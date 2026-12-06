@@ -72,6 +72,7 @@ class ChatsTabFlowCoordinator: FlowCoordinatorProtocol {
             self?.handleAppRoute(.event(eventID: eventID, roomID: roomID, via: []), animated: true)
         }
         PsstHistoryRouter.shared.register(navigationSplitCoordinator, clientProxy: flowParameters.userSession.clientProxy) // PSST (L2-E)
+        PsstCommunitiesRouter.shared.register(chatsSplitCoordinator: navigationSplitCoordinator) // PSST (R-2701): "Nová komunita"
         setupObservers()
     }
     

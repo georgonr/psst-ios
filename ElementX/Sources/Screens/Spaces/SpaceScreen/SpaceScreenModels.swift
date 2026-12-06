@@ -6,6 +6,7 @@
 // Please see LICENSE files in the repository root for full details.
 //
 
+import PsstCommunities
 import SwiftUI
 
 enum SpaceScreenViewModelAction {
@@ -37,6 +38,11 @@ struct SpaceScreenViewState: BindableState {
     var canEditSecurityAndPrivacy = false
     var canEditChildren = false
     
+    /// PSST (R-2701): the psst community of this space (announcements first, /c/ link, admins, welcome, new channel).
+    var psstCommunity: PsstCommunitySpaceSession?
+    /// PSST (R-2701): the announcements channel, once known (orders the rooms and adds the section headers).
+    var psstAnnouncementsRoomID: String?
+    
     var editMode: EditMode = .inactive
     var editModeSelectedIDs: Set<String> = []
     var editModeRemovedIDs: Set<String> = []
@@ -49,7 +55,10 @@ struct SpaceScreenViewState: BindableState {
     
     var visibleRooms: [SpaceServiceRoom] {
         if editMode == .inactive {
-            rooms
+            // PSST (R-2701): announcements first, then the joined rooms, then the others
+            psstAnnouncementsRoomID == nil ? rooms : PsstCommunityLayout.order(rooms, id: { room in room.id },
+                                                                               isJoined: { room in room.state == .joined },
+                                                                               announcementsRoomID: psstAnnouncementsRoomID)
         } else {
             rooms.filter { !$0.isSpace && !editModeRemovedIDs.contains($0.id) }
         }

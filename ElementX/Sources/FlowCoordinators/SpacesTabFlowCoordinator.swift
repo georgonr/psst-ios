@@ -200,6 +200,22 @@ class SpacesTabFlowCoordinator: FlowCoordinatorProtocol {
     }
     
     private func startCreateSpaceFlow() {
+        // PSST (R-2701): a new space is a psst community (announcements channel + community state), see
+        // PsstCommunitiesGlue.swift. Element X's create-space flow below is kept but not used.
+        PsstCommunitiesRouter.shared.presentCreateCommunity(on: navigationSplitCoordinator, clientProxy: userSession.clientProxy) { [weak self] spaceID in
+            guard let self else { return }
+            Task {
+                var spaceRoomListProxy: SpaceRoomListProxyProtocol?
+                if let spaceID, case .success(let proxy) = await self.userSession.clientProxy.spaceService.spaceRoomList(spaceID: spaceID) {
+                    spaceRoomListProxy = proxy
+                }
+                self.stateMachine.tryEvent(.dismissedCreateSpaceFlow, userInfo: spaceRoomListProxy)
+            }
+        }
+    }
+    
+    // periphery:ignore - Element X's create-space flow, replaced by the psst community creation (R-2701)
+    private func startElementCreateSpaceFlow() {
         let coordinator = NavigationStackCoordinator()
         let flowCoordinator = StartChatFlowCoordinator(entryPoint: .createSpace,
                                                        userDiscoveryService: UserDiscoveryService(clientProxy: flowParameters.userSession.clientProxy),

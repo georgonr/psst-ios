@@ -7,6 +7,7 @@
 //
 
 import Compound
+import PsstCommunities
 import SwiftUI
 
 struct SpaceScreen: View {
@@ -47,11 +48,18 @@ struct SpaceScreen: View {
         .sheet(item: $context.leaveSpaceViewModel) { leaveSpaceViewModel in
             LeaveSpaceView(context: leaveSpaceViewModel.context)
         }
+        .psstCommunitySheets(context.viewState.psstCommunity) // PSST (R-2701)
     }
     
     @ViewBuilder
     var rooms: some View {
-        ForEach(context.viewState.visibleRooms, id: \.id) { spaceServiceRoom in
+        let visibleRooms = context.viewState.visibleRooms
+        ForEach(visibleRooms, id: \.id) { spaceServiceRoom in
+            // PSST (R-2701): "Oznámenia", "Vaše skupiny a kanály", "Ďalšie skupiny a kanály v tejto komunite"
+            if !isEditModeActive,
+               let header = context.viewState.psstCommunity?.header(before: spaceServiceRoom, in: visibleRooms) {
+                PsstCommunitySectionHeader(header)
+            }
             SpaceRoomCell(spaceServiceRoom: spaceServiceRoom,
                           isSelected: context.viewState.isSpaceIDSelected(spaceServiceRoom.id),
                           isJoining: context.viewState.joiningRoomIDs.contains(spaceServiceRoom.id),
@@ -125,10 +133,19 @@ struct SpaceScreen: View {
             // controller attempts to anchor itself to the button that is no longer visible.
             ToolbarItem(placement: .primaryAction) {
                 Menu {
+                    // PSST (R-2701): copy the /c/ link, new channel / group, admins and members, welcome message
+                    if let psstCommunity = context.viewState.psstCommunity {
+                        Section {
+                            PsstCommunitySpaceMenuItems(session: psstCommunity)
+                        }
+                    }
+                    
                     if context.viewState.canEditChildren {
                         Section {
-                            Button { context.send(viewAction: .createChildRoom) } label: {
-                                Label(L10n.actionCreateRoom, icon: \.plus)
+                            if context.viewState.psstAnnouncementsRoomID == nil { // PSST (R-2701): communities use "Nová skupina"
+                                Button { context.send(viewAction: .createChildRoom) } label: {
+                                    Label(L10n.actionCreateRoom, icon: \.plus)
+                                }
                             }
                             
                             Button { context.send(viewAction: .addExistingRooms) } label: {

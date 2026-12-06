@@ -872,6 +872,51 @@ extension JoinedRoomProxy: PsstRoomRawEventSending {
     }
 }
 
+// MARK: - PSST (R-2701): communities and the welcome message — state with a state key, member state, live custom events
+
+extension JoinedRoomProxy: PsstRoomKeyedStateAccess {
+    func psstSendStateEvent(eventType: String, stateKey: String, contentJSON: String) async -> Bool {
+        do {
+            _ = try await room.sendStateEventRaw(eventType: eventType, stateKey: stateKey, content: contentJSON, requestConfigOverride: nil)
+            return true
+        } catch {
+            MXLog.error("PSST: failed sending \(eventType) state: \(error)")
+            return false
+        }
+    }
+    
+    func psstLocalStateEvent(eventType: String, stateKey: String) async -> (contentJSON: String, timestamp: UInt64)? {
+        do {
+            return try await room.stateEvents(eventType: stateEventTypeFromString(s: eventType))
+                .first { $0.stateKey == stateKey }
+                .map { ($0.contentJson, $0.timestamp ?? 0) }
+        } catch {
+            MXLog.warning("PSST: failed reading local \(eventType) state: \(error)")
+            return nil
+        }
+    }
+    
+    func psstSubscribeToMessageLikeEvents(eventType: String,
+                                          onEvent: @escaping @Sendable (_ eventID: String, _ senderID: String, _ timestamp: UInt64, _ contentJSON: String) -> Void) -> TaskHandle {
+        room.subscribeToMessageLikeEvents(eventType: messageLikeEventTypeFromString(s: eventType),
+                                          listener: PsstRoomMessageLikeEventsListener { event in
+                                              onEvent(event.eventId, event.sender, event.timestamp, event.contentJson)
+                                          })
+    }
+}
+
+private nonisolated final class PsstRoomMessageLikeEventsListener: RoomMessageLikeEventsListener {
+    private let handler: @Sendable (RoomMessageLikeEvent) -> Void
+    
+    init(_ handler: @escaping @Sendable (RoomMessageLikeEvent) -> Void) {
+        self.handler = handler
+    }
+    
+    func onEvent(event: RoomMessageLikeEvent) {
+        handler(event)
+    }
+}
+
 // PSST (L2-D): scheduled messages use the server (MSC4140) only in rooms known to be unencrypted.
 extension JoinedRoomProxy: PsstToolsRoomEncryption {
     func psstToolsEncryption() async -> RoomEncryption {
