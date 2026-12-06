@@ -68,6 +68,8 @@ public final class PsstChannelCreateViewModel: ObservableObject {
     @Published public private(set) var isCreating = false
     @Published public var errorMessage: String?
     @Published public private(set) var created: PsstCreatedChannel?
+    /// PSST (R-2701): creating a channel of this community (a private channel is restricted to the space).
+    public var communitySpaceID: String?
 
     private var aliasEdited = false
     private weak var creator: PsstChannelCreator?
@@ -88,7 +90,7 @@ public final class PsstChannelCreateViewModel: ObservableObject {
     public var request: PsstChannelCreationRequest {
         PsstChannelCreationRequest(name: name, topic: topic, access: access,
                                    aliasLocalPart: access == .publicLink ? aliasLocalPart : "",
-                                   creatorUserID: ownUserID)
+                                   creatorUserID: ownUserID, communitySpaceID: communitySpaceID)
     }
 
     public var validationErrors: [PsstChannelValidationError] { PsstChannelSpecs.validate(request) }

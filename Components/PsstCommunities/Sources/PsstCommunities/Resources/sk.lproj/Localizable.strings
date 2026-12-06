@@ -1,0 +1,104 @@
+/* PSST (R-2701): komunity, uvítacia správa, preposielanie so zdrojom. {app} = názov aplikácie, %1$@… = argumenty. */
+
+"action_cancel" = "Zrušiť";
+"action_ok" = "OK";
+"action_done" = "Hotovo";
+"action_save" = "Uložiť";
+"action_create" = "Vytvoriť";
+
+/* Komunity — názvy */
+"community" = "Komunita";
+"communities" = "Komunity";
+"community_announcements_name" = "Oznámenia";
+
+/* Komunity — vytvorenie */
+"community_create_title" = "Nová komunita";
+"community_create_name" = "Názov komunity";
+"community_create_description" = "Popis (nepovinný)";
+"community_create_icon" = "Vybrať ikonu";
+"community_create_icon_change" = "Zmeniť ikonu";
+"community_create_intro" = "Komunita spája skupiny a kanály. Členovia sa do nich pridajú jedným ťuknutím a novinky dostávajú v kanáli oznámení.";
+"community_create_access" = "Kto sa môže pridať";
+"community_access_link" = "Ktokoľvek s odkazom";
+"community_access_approval" = "Vstup na schválenie";
+"community_access_link_footer" = "Komunita nie je nikde zverejnená; ľudia sa pridajú cez jej odkaz psst.pro.";
+"community_access_approval_footer" = "Ľudia požiadajú o vstup a správca ich schváli.";
+"community_create_footer" = "{app} vytvorí aj šifrovaný kanál oznámení, do ktorého prispievajú správcovia komunity.";
+"community_create_failed" = "Komunitu sa nepodarilo vytvoriť.";
+"community_create_failed_announcements" = "Komunita vznikla, ale jej kanál oznámení sa nepodarilo nastaviť. Skúste to neskôr.";
+"community_creating" = "Vytvára sa komunita…";
+
+/* Komunity — obrazovka */
+"community_announcements" = "Oznámenia";
+"community_your_rooms" = "Vaše skupiny a kanály";
+"community_other_rooms" = "Ďalšie skupiny a kanály v tejto komunite";
+"community_child_open" = "Otvoriť";
+"community_child_join" = "Pridať sa";
+"community_child_request" = "Požiadať o vstup";
+"community_child_pending" = "Žiadosť odoslaná";
+"community_child_channel" = "Kanál";
+"community_child_group" = "Skupina";
+"community_members_one" = "%1$@ člen";
+"community_members_few" = "%1$@ členovia";
+"community_members_other" = "%1$@ členov";
+"community_copy_link" = "Kopírovať odkaz";
+"community_link_copied" = "Odkaz skopírovaný";
+"community_new_channel" = "Nový kanál";
+"community_new_group" = "Nová skupina";
+"community_open_to_members" = "Sprístupniť členom komunity";
+"community_open_to_members_footer" = "Pridané skupiny a kanály len na pozvanie sa prepnú na „členovia komunity sa pridajú jedným ťuknutím“.";
+"community_admins" = "Správcovia";
+"community_members_manage" = "Členovia a správcovia";
+"community_welcome" = "Uvítacia správa";
+
+/* Komunity — nová skupina */
+"community_group_title" = "Nová skupina";
+"community_group_name" = "Názov skupiny";
+"community_group_topic" = "Popis (nepovinný)";
+"community_group_visibility" = "Viditeľnosť";
+"community_group_members" = "Pre členov komunity";
+"community_group_approval" = "Súkromná — na schválenie";
+"community_group_members_footer" = "Členovia komunity sa pridajú jedným ťuknutím.";
+"community_group_approval_footer" = "Členovia ťuknú na „Požiadať o vstup“ a správcovia skupiny ich schvália.";
+"community_group_failed" = "Skupinu sa nepodarilo vytvoriť.";
+
+/* Komunity — členovia a správcovia */
+"community_admins_footer" = "Správcovia spravujú komunitu a prispievajú do jej kanála oznámení.";
+"community_members" = "Členovia";
+"community_make_admin" = "Urobiť správcom";
+"community_remove_admin" = "Odobrať správcu";
+"community_remove_member" = "Odstrániť z komunity";
+"community_remove_confirm_title" = "Odstrániť používateľa %1$@ z komunity?";
+"community_remove_confirm_message" = "Odstráni sa zo všetkých skupín a kanálov komunity, z ktorých môžete odstraňovať ľudí, a z komunity.";
+"community_remove_reason" = "Odstránený z komunity";
+"community_result_done" = "Hotovo.";
+"community_result_failed" = "Bez oprávnenia v: %1$@";
+"community_you" = "vy";
+"community_admin_badge" = "Správca";
+
+/* Komunity — zoznam četov */
+"communities_empty" = "Zatiaľ nie ste v žiadnej komunite.";
+"communities_create" = "Nová komunita";
+"communities_unread_a11y" = "Neprečítané: %1$@";
+
+/* Uvítacia správa */
+"welcome_title" = "Uvítacia správa";
+"welcome_toggle" = "Zobraziť novým členom uvítaciu správu";
+"welcome_placeholder" = "Text uvítania";
+"welcome_remaining" = "Zostáva znakov: %1$@";
+"welcome_footer" = "Noví členovia uvidia správu ako kartu. Je šifrovaná end-to-end; aplikácie {app} správcov ju po pridaní ľudí pošlú znova, lebo noví členovia staršie správy nedokážu prečítať.";
+"welcome_footer_community" = "Správa sa ukladá v kanáli oznámení komunity.";
+"welcome_failed" = "Uvítaciu správu sa nepodarilo uložiť.";
+"welcome_card_title" = "Vitajte";
+"welcome_card_close" = "Zavrieť uvítaciu správu";
+
+/* Preposielanie */
+"forwarded_from" = "Preposlané z %1$@";
+"forwarded_from_channel" = "Preposlané z kanála";
+"forwarded_open_a11y" = "%1$@, otvoriť pôvodný príspevok";
+
+/* Galéria */
+"gallery_community_screen" = "Obrazovka komunity";
+"gallery_communities_list" = "Filter Komunity";
+"gallery_welcome_card" = "Uvítacia karta";
+"gallery_forwarded" = "Preposlaný príspevok";

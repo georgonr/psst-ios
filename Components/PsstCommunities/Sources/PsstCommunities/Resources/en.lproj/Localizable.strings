@@ -1,0 +1,104 @@
+/* PSST (R-2701): communities, welcome message, forwarding with source. {app} = app name, %1$@… = arguments. Keep sk.lproj in sync. */
+
+"action_cancel" = "Cancel";
+"action_ok" = "OK";
+"action_done" = "Done";
+"action_save" = "Save";
+"action_create" = "Create";
+
+/* Communities — names */
+"community" = "Community";
+"communities" = "Communities";
+"community_announcements_name" = "Announcements";
+
+/* Communities — creation */
+"community_create_title" = "New community";
+"community_create_name" = "Community name";
+"community_create_description" = "Description (optional)";
+"community_create_icon" = "Choose icon";
+"community_create_icon_change" = "Change icon";
+"community_create_intro" = "A community brings groups and channels together. Members join them with one tap and get news in the announcements channel.";
+"community_create_access" = "Who can join";
+"community_access_link" = "Anyone with the link";
+"community_access_approval" = "Join on approval";
+"community_access_link_footer" = "The community is not listed anywhere; people join through its psst.pro link.";
+"community_access_approval_footer" = "People request to join and an admin approves them.";
+"community_create_footer" = "{app} also creates the encrypted announcements channel, where the community admins post.";
+"community_create_failed" = "The community could not be created.";
+"community_create_failed_announcements" = "The community was created, but its announcements channel could not be set up. Try again later.";
+"community_creating" = "Creating the community…";
+
+/* Communities — screen */
+"community_announcements" = "Announcements";
+"community_your_rooms" = "Your groups and channels";
+"community_other_rooms" = "Other groups and channels in this community";
+"community_child_open" = "Open";
+"community_child_join" = "Join";
+"community_child_request" = "Request to join";
+"community_child_pending" = "Request sent";
+"community_child_channel" = "Channel";
+"community_child_group" = "Group";
+"community_members_one" = "%1$@ member";
+"community_members_few" = "%1$@ members";
+"community_members_other" = "%1$@ members";
+"community_copy_link" = "Copy link";
+"community_link_copied" = "Link copied";
+"community_new_channel" = "New channel";
+"community_new_group" = "New group";
+"community_open_to_members" = "Open to community members";
+"community_open_to_members_footer" = "Invite-only groups and channels you add switch to “members of the community join with one tap”.";
+"community_admins" = "Admins";
+"community_members_manage" = "Members and admins";
+"community_welcome" = "Welcome message";
+
+/* Communities — new group */
+"community_group_title" = "New group";
+"community_group_name" = "Group name";
+"community_group_topic" = "Description (optional)";
+"community_group_visibility" = "Visibility";
+"community_group_members" = "For community members";
+"community_group_approval" = "Private — on approval";
+"community_group_members_footer" = "Community members join with one tap.";
+"community_group_approval_footer" = "Members tap “Request to join” and the group admins approve them.";
+"community_group_failed" = "The group could not be created.";
+
+/* Communities — members and admins */
+"community_admins_footer" = "Admins manage the community and post in its announcements channel.";
+"community_members" = "Members";
+"community_make_admin" = "Make admin";
+"community_remove_admin" = "Remove admin";
+"community_remove_member" = "Remove from community";
+"community_remove_confirm_title" = "Remove %1$@ from the community?";
+"community_remove_confirm_message" = "They will be removed from every group and channel of the community where you can remove people, and from the community.";
+"community_remove_reason" = "Removed from the community";
+"community_result_done" = "Done.";
+"community_result_failed" = "No permission in: %1$@";
+"community_you" = "you";
+"community_admin_badge" = "Admin";
+
+/* Communities — chat list */
+"communities_empty" = "You are not in any community yet.";
+"communities_create" = "New community";
+"communities_unread_a11y" = "%1$@ unread";
+
+/* Welcome message */
+"welcome_title" = "Welcome message";
+"welcome_toggle" = "Show a welcome message to new members";
+"welcome_placeholder" = "Welcome text";
+"welcome_remaining" = "%1$@ characters left";
+"welcome_footer" = "New members see the message as a card. It is end-to-end encrypted; admins' {app} apps send it again after people join, because new members cannot read older messages.";
+"welcome_footer_community" = "The message is stored in the announcements channel of the community.";
+"welcome_failed" = "The welcome message could not be saved.";
+"welcome_card_title" = "Welcome";
+"welcome_card_close" = "Close welcome message";
+
+/* Forwarding */
+"forwarded_from" = "Forwarded from %1$@";
+"forwarded_from_channel" = "Forwarded from a channel";
+"forwarded_open_a11y" = "%1$@, open the original post";
+
+/* Gallery */
+"gallery_community_screen" = "Community screen";
+"gallery_communities_list" = "Communities filter";
+"gallery_welcome_card" = "Welcome card";
+"gallery_forwarded" = "Forwarded post";
