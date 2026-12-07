@@ -27,6 +27,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         NSTextAttachment.registerViewProviderClass(PillAttachmentViewProvider.self, forFileType: InfoPlistReader.main.pillsUTType)
+        // PSST (R-2701 F): Apple wants the push-to-talk channel manager at launch (restored channels, wake pushes).
+        PsstPTTService.shared.startSystemChannel()
         return true
     }
     

@@ -100,6 +100,9 @@ packages:
   # PSST (R-2701): communities (psst spaces), welcome message, forwarding with source (`swift test`)
   PsstCommunities:
     path: Components/PsstCommunities
+  # PSST (R-2701 F): Vysielačka (walkie-talkie) — codecs, floor control, flows, bar (`swift test`)
+  PsstPTT:
+    path: Components/PsstPTT
   # PSST (L2-D): psst lab tools — scheduled messages, GIFs, local search (`swift test`)
   PsstTools:
     path: Components/PsstTools

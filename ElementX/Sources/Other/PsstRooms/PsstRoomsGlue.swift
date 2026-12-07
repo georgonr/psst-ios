@@ -17,6 +17,7 @@
 import Combine
 import Foundation
 import MatrixRustSDK
+import PsstPTT
 import PsstRooms
 import SwiftUI
 #if canImport(UIKit)
@@ -156,6 +157,8 @@ final class PsstRoomsScreenSession: ObservableObject {
     @Published private(set) var topics: PsstTopicsViewModel?
     /// PSST (R-2701 B1): the welcome card for new members, and the re-post by admins after joins.
     @Published private(set) var welcome: PsstWelcomeRoomController?
+    /// PSST (R-2701 F): the „Vysielačka“ bar while the walkie-talkie of the group / channel is on.
+    @Published private(set) var ptt: PsstPTTRoomBar?
 
     /// Set by RoomScreenCoordinator.
     var openThread: ((String) -> Void)?
@@ -177,6 +180,9 @@ final class PsstRoomsScreenSession: ObservableObject {
         let info = roomProxy.infoPublisher.value
         guard !info.isDirect, !info.isSpace else { return }
         welcome = PsstWelcomeRoomController(roomProxy: roomProxy) // PSST (R-2701 B1)
+        if !PsstPTTRoomRegistry.shared.isPTTRoom(roomProxy.id) {
+            ptt = PsstPTTRoomBar(roomProxy: roomProxy) // PSST (R-2701 F)
+        }
 
         // Instant UI from what this device already knows, then the real state.
         let registry = PsstRoomsRegistry.shared
@@ -197,6 +203,7 @@ final class PsstRoomsScreenSession: ObservableObject {
         if let topics { PsstRoomsRuntime.shared.unregister(topics: topics) }
         channelBackend?.stop()
         welcome?.stop() // PSST (R-2701 B1)
+        ptt?.stop() // PSST (R-2701 F)
     }
 
     private func load() async {
@@ -517,6 +524,8 @@ final class PsstRoomsDetailsModel: ObservableObject {
     @Published private(set) var topics: PsstTopicsViewModel?
     /// PSST (R-2701 B1): "Uvítacia správa" for admins (groups and channels; not DMs).
     let welcome: PsstWelcomeDetailsModel?
+    /// PSST (R-2701 F): the „Vysielačka“ toggle for admins (groups and channels; not DMs).
+    let ptt: PsstPTTDetailsModel?
 
     private let roomProxy: JoinedRoomProxyProtocol
     private let notificationSettings: NotificationSettingsProxyProtocol
@@ -527,6 +536,7 @@ final class PsstRoomsDetailsModel: ObservableObject {
         self.notificationSettings = notificationSettings
         let info = roomProxy.infoPublisher.value
         welcome = info.isDirect || info.isSpace ? nil : PsstWelcomeDetailsModel(roomProxy: roomProxy)
+        ptt = info.isDirect || info.isSpace ? nil : PsstPTTDetailsModel(roomProxy: roomProxy)
         Task { await load() }
     }
 
@@ -606,6 +616,9 @@ struct PsstRoomsDetailsSections: View {
         if let welcome = model.welcome {
             PsstWelcomeDetailsSection(model: welcome) // PSST (R-2701 B1)
         }
+        if let ptt = model.ptt {
+            PsstPTTDetailsSection(model: ptt) // PSST (R-2701 F)
+        }
     }
 }
 
@@ -646,6 +659,9 @@ private struct PsstRoomsTopBarHost: View {
                            discussionOfChannel: session.discussionOfChannel,
                            topics: session.topics) { [weak session] roomID in
                 session?.openRoom?(roomID, [])
+            }
+            if let ptt = session.ptt {
+                PsstPTTRoomBarHost(bar: ptt) // PSST (R-2701 F)
             }
             if let welcome = session.welcome {
                 PsstWelcomeCardHost(controller: welcome) // PSST (R-2701 B1)

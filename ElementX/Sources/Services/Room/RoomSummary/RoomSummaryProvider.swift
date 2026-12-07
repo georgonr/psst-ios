@@ -10,6 +10,7 @@ import Combine
 import Foundation
 import MatrixRustSDK
 import PsstContacts
+import PsstPTT
 
 class RoomSummaryProvider: RoomSummaryProviderProtocol {
     private let roomListService: RoomListServiceProtocol
@@ -55,7 +56,8 @@ class RoomSummaryProvider: RoomSummaryProviderProtocol {
     
     private var rooms: [RoomSummary] = [] {
         didSet {
-            roomListSubject.send(rooms)
+            // PSST (R-2701 F): walkie-talkie rooms never show up in a room list, search or forward target.
+            roomListSubject.send(PsstPTTRoomRegistry.shared.withoutPTTRooms(rooms) { $0.id })
         }
     }
     
@@ -109,6 +111,8 @@ class RoomSummaryProvider: RoomSummaryProviderProtocol {
         setupNotificationSettingsSubscription()
         
         psstSetupNicknamesSubscription()
+        
+        psstSetupPTTRoomsSubscription()
     }
     
     deinit {
@@ -313,6 +317,8 @@ class RoomSummaryProvider: RoomSummaryProviderProtocol {
     }
     
     private nonisolated static func buildRoomSummary(from room: Room, eventStringBuilder: RoomEventStringBuilder) async -> RoomSummary {
+        PsstPTTRoomClassifier.classifyIfNeeded(room) // PSST (R-2701 F)
+        
         let roomDetails = await fetchRoomDetails(from: room)
         
         guard let roomInfo = roomDetails.roomInfo else {
@@ -524,6 +530,22 @@ extension RoomSummaryProvider {
             .sink { [weak self] _ in
                 guard let self else { return }
                 Task { await self.rebuildRoomSummaries() }
+            }
+            .store(in: &cancellables)
+    }
+}
+
+// MARK: - PSST (R-2701 F): hidden walkie-talkie rooms
+
+extension RoomSummaryProvider {
+    /// A room just found to be a walkie-talkie room disappears from the list straight away.
+    fileprivate func psstSetupPTTRoomsSubscription() {
+        NotificationCenter.default.publisher(for: PsstPTTRoomRegistry.didChangeNotification)
+            .receive(on: DispatchQueue.main)
+            .debounce(for: .milliseconds(200), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                roomListSubject.send(PsstPTTRoomRegistry.shared.withoutPTTRooms(rooms) { $0.id })
             }
             .store(in: &cancellables)
     }

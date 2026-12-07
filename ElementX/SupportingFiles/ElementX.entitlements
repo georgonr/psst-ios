@@ -9,6 +9,8 @@
 		<string>applinks:app.psst.pro</string>
 		<string>applinks:psst.pro</string>
 	</array>
+	<key>com.apple.developer.push-to-talk</key>
+	<true/>
 	<key>com.apple.developer.usernotifications.communication</key>
 	<true/>
 	<key>com.apple.security.app-sandbox</key>

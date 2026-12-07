@@ -58,6 +58,9 @@ final class ElementCallWidgetDriver: WidgetCapabilitiesProvider, ElementCallWidg
     let widgetID = UUID().uuidString
     let messagePublisher = PassthroughSubject<String, Never>()
     
+    /// PSST (R-2701 F): the walkie-talkie joins its PTT room quietly (no ring, no lobby, so Element Call starts muted).
+    var psstIntentOverride: Intent?
+    
     private let actionsSubject: PassthroughSubject<ElementCallWidgetDriverAction, Never> = .init()
     var actions: AnyPublisher<ElementCallWidgetDriverAction, Never> {
         actionsSubject.eraseToAnyPublisher()
@@ -79,7 +82,13 @@ final class ElementCallWidgetDriver: WidgetCapabilitiesProvider, ElementCallWidg
         }
         
         async let useEncryption = (try? room.latestEncryptionState() == .encrypted) ?? false
-        async let intent = room.joinCallIntent(voiceOnly: voiceOnly)
+        let psstIntentOverride = psstIntentOverride
+        let intent: Intent
+        if let psstIntentOverride {
+            intent = psstIntentOverride
+        } else {
+            intent = await room.joinCallIntent(voiceOnly: voiceOnly)
+        }
         
         let widgetSettings: WidgetSettings
         do {
@@ -96,7 +105,8 @@ final class ElementCallWidgetDriver: WidgetCapabilitiesProvider, ElementCallWidg
                                                                                 sentryDsn: analyticsConfiguration?.sentryDSN,
                                                                                 
                                                                                 sentryEnvironment: nil),
-                                                                   config: .init(intent: intent))
+                                                                   config: .init(intent: intent,
+                                                                                 skipLobby: psstIntentOverride == nil ? nil : true))
         } catch {
             MXLog.error("Failed to build widget settings: \(error)")
             return .failure(.failedBuildingWidgetSettings)

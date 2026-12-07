@@ -90,7 +90,7 @@ targets:
         ]
         # PSST (D94/D97): English texts; en/sk InfoPlist.strings carry the same psst texts (Localazy no longer writes them).
         NSCameraUsageDescription: $(APP_DISPLAY_NAME) needs camera access so you can take photos or videos and send them in a chat, and for video calls.
-        NSMicrophoneUsageDescription: $(APP_DISPLAY_NAME) needs microphone access so you can record and send voice messages, and for calls.
+        NSMicrophoneUsageDescription: $(APP_DISPLAY_NAME) needs microphone access so you can record and send voice messages, for calls, and to talk on the walkie-talkie.
         NSPhotoLibraryAddUsageDescription: This lets you save images and videos to your photo library.
         NSLocationWhenInUseUsageDescription: $(APP_DISPLAY_NAME) uses your location only when you send it to a chat or start live sharing. Only the people in the chat can see it; in encrypted chats it is encrypted.
         NSFaceIDUsageDescription: Face ID is used to protect access to your account.
@@ -98,12 +98,14 @@ targets:
         NSBluetoothAlwaysUsageDescription: $(APP_DISPLAY_NAME) uses Bluetooth only when you open LoRa, to connect to your own Meshtastic LoRa radio and send and receive LoRa messages. It does not track other devices or your location.
         # PSST (D97): `location` only keeps a live location share running in the background after the user started it
         # in the app (While Using permission, blue indicator); without an active share psst requests no locations.
+        # PSST (R-2701 F): push-to-talk for the walkie-talkie (Apple PushToTalk framework).
         UIBackgroundModes: [
           audio,
           fetch,
           processing,
           voip,
-          location
+          location,
+          push-to-talk
         ]
         # PSST: task identifiers renamed to the psst bundle id, must match AppSettings.
         BGTaskSchedulerPermittedIdentifiers: [
@@ -132,6 +134,8 @@ targets:
         - applinks:psst.pro # PSST (D111): psst links https://psst.pro/u/… and /r/… (AASA on psst.pro)
         # - applinks:localhost?mode=developer # developer mode only works with https (but self-signed is fine).
         com.apple.developer.usernotifications.communication: true
+        # PSST (R-2701 F): the walkie-talkie (PushToTalk framework); the App ID needs the Push to Talk capability.
+        com.apple.developer.push-to-talk: true
         com.apple.security.app-sandbox: true
         com.apple.security.application-groups:
         - $(APP_GROUP_IDENTIFIER) # PSST: classic app group removed
@@ -249,6 +253,8 @@ targets:
     - package: PsstRooms
     # PSST (R-2701): communities, welcome message, forwarding with source
     - package: PsstCommunities
+    # PSST (R-2701 F): Vysielačka (walkie-talkie)
+    - package: PsstPTT
     # PSST (L2-D): psst lab tools
     - package: PsstTools
     # PSST (L2-E): psst lab — clear history

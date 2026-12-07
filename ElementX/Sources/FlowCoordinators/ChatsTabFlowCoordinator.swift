@@ -73,6 +73,10 @@ class ChatsTabFlowCoordinator: FlowCoordinatorProtocol {
         }
         PsstHistoryRouter.shared.register(navigationSplitCoordinator, clientProxy: flowParameters.userSession.clientProxy) // PSST (L2-E)
         PsstCommunitiesRouter.shared.register(chatsSplitCoordinator: navigationSplitCoordinator) // PSST (R-2701): "Nová komunita"
+        // PSST (R-2701 F): the walkie-talkie of this account (its hidden Element Call web view lives in the main window)
+        PsstPTTService.shared.register(userSession: flowParameters.userSession) { [weak windowManager = flowParameters.windowManager] in
+            windowManager?.mainWindow
+        }
         setupObservers()
     }
     
