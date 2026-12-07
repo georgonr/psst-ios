@@ -1,12 +1,12 @@
 /* PSST (R-2701 F): walkie-talkie. {app} = the app name, %1$@… = arguments. */
 
 "ptt_title" = "Walkie-talkie";
-"ptt_connect" = "Join";
-"ptt_disconnect" = "Leave";
+"ptt_connect" = "Connect";
+"ptt_disconnect" = "Disconnect";
 "ptt_connecting" = "Connecting…";
 "ptt_connected" = "Hold the button to talk";
 "ptt_hold_to_talk" = "Hold to talk";
-"ptt_transmitting" = "You're talking";
+"ptt_transmitting" = "You are talking";
 "ptt_speaking" = "%1$@ is talking";
 "ptt_unknown_speaker" = "Someone";
 "ptt_failed" = "Couldn't join the walkie-talkie.";
@@ -20,3 +20,47 @@
 "ptt_settings_footer" = "Members join the walkie-talkie with one tap and talk while they hold the button. Audio is end-to-end encrypted and never recorded.";
 "ptt_settings_enable_failed" = "Couldn't turn the walkie-talkie on.";
 "ptt_settings_disable_failed" = "Couldn't turn the walkie-talkie off.";
+
+/* PSST (R-2701-UX): the walkie-talkie as its own feature (tab, list, creation, walkie-talkie screen) */
+"ptt_settings_section" = "Voice and video";
+"walkie_new" = "+ New walkie-talkie";
+"walkie_empty" = "A walkie-talkie is a voice channel: hold the button and talk, the others hear you right away. Audio is end-to-end encrypted and never recorded.";
+"walkie_more_help" = "More in Help";
+"walkie_speaking" = "%1$@ is talking";
+"walkie_connected_names" = "Connected: %1$@";
+"walkie_nobody_connected" = "Nobody is connected";
+"walkie_invite" = "Invitation";
+"walkie_accept" = "Accept";
+"walkie_decline" = "Decline";
+"walkie_kind_direct" = "With one contact";
+"walkie_kind_direct_hint" = "A private walkie-talkie for the two of you.";
+"walkie_kind_group" = "Room with several people";
+"walkie_kind_group_hint" = "Pick the people and name the room.";
+"walkie_kind_community" = "For a community";
+"walkie_kind_community_hint" = "For all members of a community, or in one of its groups or channels.";
+"walkie_community_new_room" = "New room for the whole community";
+"walkie_community_existing" = "Turn on in an existing group or channel";
+"walkie_community_none" = "You are not an admin of any community.";
+"walkie_community_no_rooms" = "You don't manage any group or channel in this community.";
+"walkie_pick_contact" = "Choose a contact";
+"walkie_pick_people" = "Choose people";
+"walkie_pick_community" = "Choose a community";
+"walkie_search_people" = "Name or Matrix ID";
+"walkie_name" = "Name";
+"walkie_default_name" = "Walkie-talkie";
+"walkie_create" = "Create";
+"walkie_cancel" = "Cancel";
+"walkie_create_failed" = "Couldn't create the walkie-talkie.";
+"walkie_hold_to_talk" = "Hold to talk";
+"walkie_free" = "Free";
+"walkie_not_connected" = "Not connected";
+"walkie_chat" = "Chat";
+"walkie_connected_people" = "Connected";
+"walkie_finishing_setup" = "Finishing setup…";
+"walkie_setup_unfinished" = "This walkie-talkie isn't on yet. An admin of the room can finish it.";
+"walkie_settings_link" = "Walkie-talkie settings";
+"walkie_enable_title" = "Turn on walkie-talkie?";
+"walkie_enable_text" = "Members can join with one tap and talk by holding the button. Only one person can talk at a time.";
+"walkie_enable" = "Turn on walkie-talkie";
+"walkie_enable_failed" = "Couldn't turn the walkie-talkie on.";
+"walkie_me" = "You";

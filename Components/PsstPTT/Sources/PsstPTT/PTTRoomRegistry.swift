@@ -74,6 +74,11 @@ public final class PsstPTTRoomRegistry: @unchecked Sendable {
         lock.withLock { parents[parentRoomID] }
     }
 
+    /// PSST (R-2701-UX A0.4): every parent → PTT room pair remembered on this device (to leave PTT rooms of left parents).
+    public func parentPairs() -> [String: String] {
+        lock.withLock { parents }
+    }
+
     /// The list without PTT rooms.
     public func withoutPTTRooms<Item>(_ items: [Item], id: (Item) -> String) -> [Item] {
         let hidden = lock.withLock { pttRooms }

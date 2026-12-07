@@ -185,6 +185,9 @@ public struct PsstPTTSettingsSection: View {
                 Label(pttTr("ptt_settings_toggle"), systemImage: "antenna.radiowaves.left.and.right")
             }
             .disabled(model.isWorking)
+        } header: {
+            // PSST (R-2701-UX A5): in the voice / call section of the room settings, not under security.
+            Text(pttTr("ptt_settings_section"))
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(pttTr("ptt_settings_footer"))

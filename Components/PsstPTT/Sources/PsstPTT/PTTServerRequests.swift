@@ -40,6 +40,25 @@ public enum PsstPTTServerRequests {
                 body: PsstJSON.string(["room_id": roomID, "device_id": deviceID]))
     }
 
+    // MARK: PSST (R-2701-UX A0.3): walkie-talkie rooms
+
+    /// `POST /createRoom` with a body of ``PsstWalkieCreateRequest/createRoomJSON`` (custom initial state the SDK can't send).
+    public static func createRoom(_ session: PsstPTTServerSession, bodyJSON: String) -> URLRequest? {
+        request(session, method: "POST", path: "/_matrix/client/v3/createRoom", body: bodyJSON)
+    }
+
+    /// `GET /user/<me>/account_data/<type>` (`m.direct`).
+    public static func accountData(_ session: PsstPTTServerSession, userID: String, type: String) -> URLRequest? {
+        var request = request(session, method: "GET", path: "/_matrix/client/v3/user/\(pathSegment(userID))/account_data/\(pathSegment(type))", body: "")
+        request?.httpBody = nil
+        return request
+    }
+
+    /// `PUT /user/<me>/account_data/<type>`.
+    public static func setAccountData(_ session: PsstPTTServerSession, userID: String, type: String, contentJSON: String) -> URLRequest? {
+        request(session, method: "PUT", path: "/_matrix/client/v3/user/\(pathSegment(userID))/account_data/\(pathSegment(type))", body: contentJSON)
+    }
+
     /// The `room_id` of a createRoom response.
     public static func roomID(ofCreateRoomResponse data: Data) -> String? {
         ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["room_id"] as? String
