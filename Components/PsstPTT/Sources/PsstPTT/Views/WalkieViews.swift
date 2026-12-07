@@ -439,6 +439,8 @@ public final class PsstWalkieRoomModel: ObservableObject {
     /// Connected people (nil = unknown: the PTT room hasn't been joined on this device).
     @Published public var people: [PsstWalkiePerson]?
     @Published public var isAdmin = false
+    /// PSST (R-2701-UX QA, Q4): a take that could not be sent (an alert until dismissed).
+    @Published public var sendFailure: PsstPTTSendFailure?
 
     public var onSwitch: ((String) -> Void)?
     public var onChat: (() -> Void)?
@@ -447,6 +449,7 @@ public final class PsstWalkieRoomModel: ObservableObject {
     public var onPressBegan: (() -> Void)?
     public var onPressEnded: (() -> Void)?
     public var onSettings: (() -> Void)?
+    public var onDismissSendFailure: (() -> Void)?
 
     public init(roomID: String, roomName: String) {
         self.roomID = roomID
@@ -520,6 +523,7 @@ public struct PsstWalkieRoomView: View {
             .padding(24)
             .frame(maxWidth: .infinity)
         }
+        .psstPTTSendFailureAlert(model.sendFailure) { model.onDismissSendFailure?() }
         .toolbar {
             ToolbarItem(placement: .principal) {
                 switcher

@@ -64,3 +64,8 @@
 "walkie_enable" = "Zapnúť vysielačku";
 "walkie_enable_failed" = "Vysielačku sa nepodarilo zapnúť.";
 "walkie_me" = "Vy";
+
+// PSST (R-2701-UX QA, Q4): vysielanie, ktoré sa nepodarilo začať.
+"ptt_send_failed_own_unsigned_device" = "Vysielanie zlyhalo: tvoj účet má neoverené zariadenie. Over ho alebo ho odhlás v nastaveniach účtu (Spravovať účet a zariadenia). Prípadne pošli v rozhovore správu a zvoľ „Odoslať správu aj tak“: potom bude fungovať aj vysielačka.";
+"ptt_send_failed_member_unsigned_device" = "Vysielanie zlyhalo: overený člen tejto vysielačky má neoverené zariadenie. Pošli v rozhovore správu a zvoľ „Odoslať správu aj tak“ alebo ho požiadaj, aby si zariadenie overil.";
+"ptt_send_failed" = "Vysielanie zlyhalo. Skontroluj pripojenie a skús to znova.";

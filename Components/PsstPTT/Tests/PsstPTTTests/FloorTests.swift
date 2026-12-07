@@ -151,4 +151,35 @@ import Testing
         #expect(floor.status == .idle)
         #expect(floor.reset(now: t0 + 2).isEmpty)
     }
+
+    // PSST (R-2701-UX QA, Q4)
+    @Test func aTakeThatCannotBeSentStopsTheTransmission() {
+        let floor = PsstPTTFloor(ownUserID: Self.me, initialSeq: 9)
+        _ = floor.press(now: t0)
+        #expect(floor.takeFailed(seq: 10, now: t0 + 1) == [.setMicrophone(enabled: false), .playTone(.end), .transmissionDenied])
+        #expect(floor.status == .idle)
+        #expect(!floor.isTransmitting)
+        #expect(floor.release(now: t0 + 2).isEmpty) // the button up afterwards sends nothing
+        #expect(floor.takeFailed(seq: 10, now: t0 + 2).isEmpty)
+        #expect(floor.press(now: t0 + 3).first == .sendTake(seq: 11))
+    }
+
+    @Test func aFailedTakeAfterTheReleaseChangesNothing() {
+        let floor = PsstPTTFloor(ownUserID: Self.me, initialSeq: 9)
+        _ = floor.press(now: t0)
+        _ = floor.release(now: t0 + 0.2)
+        #expect(floor.takeFailed(seq: 10, now: t0 + 1).isEmpty)
+        #expect(floor.status == .idle)
+    }
+
+    @Test func sendFailureReadsTheSDKError() {
+        let own = #"Generic(msg: "one or more verified users have unsigned devices", details: Some("VerifiedUserHasUnsignedDevice({\"@me:psst.pro\": [\"ABC\"]})"))"#
+        #expect(PsstPTTSendFailure(errorText: own, ownUserID: Self.me) == .ownUnsignedDevice)
+        let member = #"VerifiedUserHasUnsignedDevice({"@jana:psst.pro": ["XYZ"]})"#
+        #expect(PsstPTTSendFailure(errorText: member, ownUserID: Self.me) == .memberUnsignedDevice)
+        let escapedMember = #"details: Some("VerifiedUserHasUnsignedDevice({\"@jana:psst.pro\": [\"XYZ\"]})")"#
+        #expect(PsstPTTSendFailure(errorText: escapedMember, ownUserID: Self.me) == .memberUnsignedDevice)
+        #expect(PsstPTTSendFailure(errorText: "one or more verified users have unsigned devices", ownUserID: Self.me) == .ownUnsignedDevice)
+        #expect(PsstPTTSendFailure(errorText: "HTTP 502", ownUserID: Self.me) == .other)
+    }
 }

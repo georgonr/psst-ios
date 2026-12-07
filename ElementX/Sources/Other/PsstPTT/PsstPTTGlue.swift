@@ -316,6 +316,8 @@ final class PsstPTTWalkieTalkie: ObservableObject {
     @Published private(set) var connectedCount = 0
     /// PSST (R-2701-UX A3): who is connected (active RTC memberships in the PTT room).
     @Published private(set) var connectedUserIDs: [String] = []
+    /// PSST (R-2701-UX QA, Q4): why the last take could not be sent (shown until dismissed or the next press).
+    @Published private(set) var sendFailure: PsstPTTSendFailure?
 
     private let userSession: UserSessionProtocol
     private let window: (() -> UIWindow?)?
@@ -443,6 +445,7 @@ final class PsstPTTWalkieTalkie: ObservableObject {
     func pressBegan() {
         guard connection == .connected, !isInAppPressed else { return }
         isInAppPressed = true
+        sendFailure = nil
         if usesSystemChannel, PsstPTTSystemChannel.shared.requestBeginTransmitting() {
             isAwaitingSystemBegin = true // the floor follows in systemDidBeginTransmitting
         } else {
@@ -469,6 +472,7 @@ final class PsstPTTWalkieTalkie: ObservableObject {
             PsstPTTSystemChannel.shared.stopTransmitting()
             return
         }
+        sendFailure = nil
         apply(floorControl.press(now: .now))
         // The in-app button was let go before the system began.
         if isFromInAppButton, !isInAppPressed, PsstPTTSystemChannel.shared.isTransmitting {
@@ -479,6 +483,10 @@ final class PsstPTTWalkieTalkie: ObservableObject {
     func systemDidEndTransmitting() {
         isAwaitingSystemBegin = false
         apply(floorControl.release(now: .now))
+    }
+
+    func dismissSendFailure() {
+        sendFailure = nil
     }
 
     func systemFailedToBeginTransmitting() {
@@ -610,11 +618,32 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         let room = pttRoom as? PsstRoomStateAccess
         sendChain = Task {
             await previous?.value
-            guard let room else { return }
+            guard let room else {
+                takeFailed(event, errorText: "PTT room not available")
+                return
+            }
             if case .failure(let error) = await room.psstSendMessageEvent(eventType: PsstPTTEventType.floor, contentJSON: event.json) {
                 MXLog.error("PSST PTT: sending the floor event failed: \(error)")
+                takeFailed(event, errorText: Self.errorText(error))
             }
         }
+    }
+
+    /// PSST (R-2701-UX QA, Q4): a take that didn't go out is never silent — nobody hears this device, so the
+    /// transmission stops at once and the bar / walkie room screen show why (e.g. an unsigned own device).
+    private func takeFailed(_ event: PsstPTTFloorEvent, errorText: String) {
+        guard event.action == .take, !isStopped else { return }
+        sendFailure = PsstPTTSendFailure(errorText: errorText, ownUserID: userSession.clientProxy.userID)
+        apply(floorControl.takeFailed(seq: event.seq, now: .now))
+    }
+
+    /// The SDK error's message and debug details (VerifiedUserHasUnsignedDevice lists the users there).
+    private static func errorText(_ error: RoomProxyError) -> String {
+        if case .sdkError(let sdkError) = error, let clientError = sdkError as? ClientError,
+           case .Generic(let message, let details) = clientError {
+            return [message, details].compactMap { $0 }.joined(separator: " ")
+        }
+        return String(describing: error)
     }
 
     /// Display names for the floor and for wake pushes answered without the session (custom contact names first).
@@ -709,6 +738,7 @@ final class PsstPTTRoomBar: ObservableObject {
         model.onDisconnect = { PsstPTTService.shared.disconnect() }
         model.onPressBegan = { PsstPTTService.shared.active?.pressBegan() }
         model.onPressEnded = { PsstPTTService.shared.active?.pressEnded() }
+        model.onDismissSendFailure = { PsstPTTService.shared.active?.dismissSendFailure() }
         self.model = model
         bind(PsstPTTService.shared.active)
         Task { await loadParticipantCount(pttRoomID: pttRoomID) }
@@ -722,12 +752,14 @@ final class PsstPTTRoomBar: ObservableObject {
             model.connection = .disconnected
             model.floor = .idle
             model.speakerName = nil
+            model.sendFailure = nil
             return
         }
         active.$connection.sink { [weak model] in model?.connection = $0 }.store(in: &activeCancellables)
         active.$floorStatus.sink { [weak model] in model?.floor = $0 }.store(in: &activeCancellables)
         active.$speakerName.sink { [weak model] in model?.speakerName = $0 }.store(in: &activeCancellables)
         active.$connectedCount.sink { [weak model] in model?.connectedCount = $0 }.store(in: &activeCancellables)
+        active.$sendFailure.sink { [weak model] in model?.sendFailure = $0 }.store(in: &activeCancellables)
     }
 
     /// How many are connected, when this device has joined the PTT room before (otherwise unknown).

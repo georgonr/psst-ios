@@ -17,11 +17,14 @@ public final class PsstPTTBarModel: ObservableObject {
     @Published public var speakerName: String?
     /// Users connected to the walkie-talkie (active RTC memberships), the own one included.
     @Published public var connectedCount = 0
+    /// PSST (R-2701-UX QA, Q4): a take that could not be sent (an alert until dismissed).
+    @Published public var sendFailure: PsstPTTSendFailure?
 
     public var onConnect: (() -> Void)?
     public var onDisconnect: (() -> Void)?
     public var onPressBegan: (() -> Void)?
     public var onPressEnded: (() -> Void)?
+    public var onDismissSendFailure: (() -> Void)?
 
     public init() { }
 
@@ -92,6 +95,7 @@ public struct PsstPTTBar: View {
         .padding(.vertical, 8)
         .background(.bar)
         .accessibilityElement(children: .contain)
+        .psstPTTSendFailureAlert(model.sendFailure) { model.onDismissSendFailure?() }
     }
 
     private var talkButton: some View {
@@ -195,6 +199,19 @@ public struct PsstPTTSettingsSection: View {
                     Text(errorText).foregroundStyle(.red)
                 }
             }
+        }
+    }
+}
+
+extension View {
+    /// PSST (R-2701-UX QA, Q4): a take that could not be sent is never silent.
+    func psstPTTSendFailureAlert(_ failure: PsstPTTSendFailure?, onDismiss: @escaping () -> Void) -> some View {
+        alert(pttTr("ptt_title"),
+              isPresented: Binding(get: { failure != nil }, set: { if !$0 { onDismiss() } }),
+              presenting: failure) { _ in
+            Button("OK") { onDismiss() }
+        } message: { failure in
+            Text(failure.message)
         }
     }
 }

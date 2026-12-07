@@ -710,6 +710,7 @@ final class PsstWalkieRoomController {
         model.onDisconnect = { PsstPTTService.shared.disconnect() }
         model.onPressBegan = { PsstPTTService.shared.active?.pressBegan() }
         model.onPressEnded = { PsstPTTService.shared.active?.pressEnded() }
+        model.onDismissSendFailure = { PsstPTTService.shared.active?.dismissSendFailure() }
         model.onConnect = { [weak self] in
             guard let self, let pttRoomID else { return }
             let name = model.roomName
@@ -775,12 +776,14 @@ final class PsstWalkieRoomController {
             model.connection = .disconnected
             model.floor = .idle
             model.speakerName = nil
+            model.sendFailure = nil
             model.people = PsstWalkieDirectory.shared.connectedUserIDs(of: roomID).map(people)
             return
         }
         active.$connection.sink { [weak self] in self?.model.connection = $0 }.store(in: &activeCancellables)
         active.$floorStatus.sink { [weak self] in self?.model.floor = $0 }.store(in: &activeCancellables)
         active.$speakerName.sink { [weak self] in self?.model.speakerName = $0 }.store(in: &activeCancellables)
+        active.$sendFailure.sink { [weak self] in self?.model.sendFailure = $0 }.store(in: &activeCancellables)
         active.$connectedUserIDs.sink { [weak self] ids in
             guard let self else { return }
             model.people = people(ids)

@@ -64,3 +64,8 @@
 "walkie_enable" = "Turn on walkie-talkie";
 "walkie_enable_failed" = "Couldn't turn the walkie-talkie on.";
 "walkie_me" = "You";
+
+// PSST (R-2701-UX QA, Q4): a take that could not be sent.
+"ptt_send_failed_own_unsigned_device" = "Transmission failed: your account has an unverified device. Verify it or sign it out in your account settings (Manage account & devices). Or send a message in the chat and choose “Send message anyway”: after that the walkie-talkie works too.";
+"ptt_send_failed_member_unsigned_device" = "Transmission failed: a verified member of this walkie-talkie has an unverified device. Send a message in the chat and choose “Send message anyway”, or ask them to verify the device.";
+"ptt_send_failed" = "Transmission failed. Check your connection and try again.";

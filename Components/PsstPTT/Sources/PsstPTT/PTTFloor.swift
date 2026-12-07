@@ -127,6 +127,15 @@ public final class PsstPTTFloor {
         return [.setMicrophone(enabled: false), .sendRelease(seq: local.seq), .playTone(.end)]
     }
 
+    /// PSST (R-2701-UX QA, Q4): the take of [seq] could not be sent — nobody hears this device: stop transmitting at
+    /// once (no release goes out, the take never did). Nothing when that transmission already ended.
+    public func takeFailed(seq: Int, now: Date) -> [PsstPTTFloorEffect] {
+        guard local?.seq == seq else { return [] }
+        local = nil
+        updateStatus(now: now, playsTones: false)
+        return [.setMicrophone(enabled: false), .playTone(.end), .transmissionDenied]
+    }
+
     public func autoReleaseFired(seq: Int, now: Date) -> [PsstPTTFloorEffect] {
         guard local?.seq == seq else { return [] }
         return release(now: now) + [.transmissionDenied]
@@ -221,5 +230,42 @@ public final class PsstPTTFloor {
 
     static func milliseconds(_ date: Date) -> UInt64 {
         UInt64(max(0, date.timeIntervalSince1970 * 1000))
+    }
+}
+
+/// PSST (R-2701-UX QA, Q4): why a take could not be sent; shown until dismissed or the next press.
+public enum PsstPTTSendFailure: Equatable, Sendable {
+    /// This (verified) account has a device it did not sign: the SDK refuses to encrypt (VerifiedUserHasUnsignedDevice).
+    case ownUnsignedDevice
+    /// Another verified member has a device they did not sign.
+    case memberUnsignedDevice
+    /// Any other failure (network, room not available).
+    case other
+
+    /// Reads the SDK's error text (message and debug details). The details list the users
+    /// (`{"@user:server": [...]}`); without them the own account is assumed.
+    public init(errorText: String, ownUserID: String) {
+        guard errorText.contains("VerifiedUserHasUnsignedDevice") || errorText.range(of: "unsigned device", options: .caseInsensitive) != nil else {
+            self = .other
+            return
+        }
+        let users = Self.userIDs(in: errorText)
+        self = users.isEmpty || users.contains(ownUserID) ? .ownUnsignedDevice : .memberUnsignedDevice
+    }
+
+    public var message: String {
+        switch self {
+        case .ownUnsignedDevice: pttTr("ptt_send_failed_own_unsigned_device")
+        case .memberUnsignedDevice: pttTr("ptt_send_failed_member_unsigned_device")
+        case .other: pttTr("ptt_send_failed")
+        }
+    }
+
+    private static func userIDs(in text: String) -> Set<String> {
+        guard let regex = try? NSRegularExpression(pattern: #""(@[^"\\\s:]+:[^"\\\s]+)\\?""#) else { return [] }
+        let range = NSRange(text.startIndex..., in: text)
+        return Set(regex.matches(in: text, range: range).compactMap { match in
+            Range(match.range(at: 1), in: text).map { String(text[$0]) }
+        })
     }
 }
