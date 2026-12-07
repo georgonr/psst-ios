@@ -7,11 +7,15 @@
 //
 
 import Compound
+import PsstRooms
 import SFSafeSymbols
 import SwiftUI
 
 struct SettingsScreen: View {
     @Bindable var context: SettingsScreenViewModel.Context
+    /// PSST (R-2701-UX C/H): „Pomocník“ — the topic list (the pages live on psst.pro/docs).
+    @State private var psstShowsHelp = false
+    @Environment(\.openURL) private var psstOpenURL
     
     var body: some View {
         Form {
@@ -38,6 +42,16 @@ struct SettingsScreen: View {
             }
             .presentationDetents([.medium])
             .presentationBackground(.compound.bgCanvasDefault)
+        }
+        .sheet(isPresented: $psstShowsHelp) { // PSST (R-2701-UX C/H)
+            NavigationStack {
+                PsstHelpTopicsView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(L10n.actionDone) { psstShowsHelp = false }
+                        }
+                    }
+            }
         }
     }
     
@@ -226,6 +240,17 @@ struct SettingsScreen: View {
                         context.send(viewAction: .about)
                     })
                     .accessibilityIdentifier(A11yIdentifiers.settingsScreen.about)
+            
+            // PSST (R-2701-UX C/H): help topics and the documentation index on psst.pro/docs/<sk|en>/.
+            ListRow(label: .default(title: roomsTr("help_title"), systemIcon: .questionmarkCircle),
+                    kind: .navigationLink {
+                        psstShowsHelp = true
+                    })
+            
+            ListRow(label: .default(title: roomsTr("help_documentation"), systemIcon: .book),
+                    kind: .button {
+                        psstOpenURL(PsstHelp.indexURL())
+                    })
             
             if context.viewState.showDeveloperOptions {
                 ListRow(label: .default(title: L10n.commonDeveloperOptions,
