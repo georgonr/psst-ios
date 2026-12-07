@@ -28,10 +28,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>few</key>
+			<string>Galéria, %1$d ďalšie médiá</string>
 			<key>one</key>
-			<string>Gallery, %1$d more media</string>
+			<string>Galéria, %1$d ďalšie médium</string>
 			<key>other</key>
-			<string>Gallery, %1$d more medias</string>
+			<string>Galéria, %1$d ďalších médií</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -80,10 +82,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>few</key>
+			<string>Preposlať %1$d správy</string>
 			<key>one</key>
-			<string>Forward %1$d message</string>
+			<string>Preposlať %1$d správu</string>
 			<key>other</key>
-			<string>Forward %1$d messages</string>
+			<string>Preposlať %1$d správ</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -114,10 +118,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>few</key>
+			<string>%1$d mediálne položky…</string>
 			<key>one</key>
-			<string>%1$d media item…</string>
+			<string>%1$d mediálna položka…</string>
 			<key>other</key>
-			<string>%1$d media items…</string>
+			<string>%1$d mediálnych položiek…</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -292,10 +298,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>few</key>
+			<string>Máte %d nové správy.</string>
 			<key>one</key>
-			<string>You have %d new message.</string>
+			<string>Máte %d novú správu.</string>
 			<key>other</key>
-			<string>You have %d new messages.</string>
+			<string>Máte %d nových správ.</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -308,10 +316,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>few</key>
+			<string>Zdieľal/a %1$d prílohy</string>
 			<key>one</key>
-			<string>Shared %1$d attachment</string>
+			<string>Zdieľal/a %1$d prílohu</string>
 			<key>other</key>
-			<string>Shared %1$d attachments</string>
+			<string>Zdieľal/a %1$d príloh</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -396,10 +406,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>few</key>
+			<string>%1$d odstránené správy</string>
 			<key>one</key>
-			<string>%1$d removed message</string>
+			<string>%1$d odstránená správa</string>
 			<key>other</key>
-			<string>%1$d removed messages</string>
+			<string>%1$d odstránených správ</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -412,10 +424,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>few</key>
+			<string>Každé %1$d metre</string>
 			<key>one</key>
-			<string>Every %1$d meter</string>
+			<string>Každý %1$d meter</string>
 			<key>other</key>
-			<string>Every %1$d meters</string>
+			<string>Každých %1$d metrov</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -464,10 +478,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>few</key>
+			<string>Minimálne %1$d znaky. Nepoužívajte heslo k svojmu účtu</string>
 			<key>one</key>
-			<string>Minimum %1$d character. Do not use your account password</string>
+			<string>Minimálne %1$d znak. Nepoužívajte heslo k svojmu účtu</string>
 			<key>other</key>
-			<string>Minimum %1$d characters. Do not use your account password</string>
+			<string>Minimálne %1$d znakov. Nepoužívajte heslo k svojmu účtu</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -480,10 +496,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>few</key>
+			<string>%1$d stupne</string>
 			<key>one</key>
-			<string>%1$d degree</string>
+			<string>%1$d stupeň</string>
 			<key>other</key>
-			<string>%1$d degrees</string>
+			<string>%1$d stupňov</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -514,10 +532,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>few</key>
+			<string>%1$d osoby</string>
 			<key>one</key>
-			<string>%1$d person</string>
+			<string>%1$d osoba</string>
 			<key>other</key>
-			<string>%1$d people</string>
+			<string>%1$d osôb</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -602,10 +622,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>few</key>
+			<string>%1$d správy preposlané</string>
 			<key>one</key>
-			<string>%1$d message forwarded</string>
+			<string>%1$d správa preposlaná</string>
 			<key>other</key>
-			<string>%1$d messages forwarded</string>
+			<string>%1$d správ preposlaných</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -636,10 +658,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>few</key>
+			<string>%1$d vybrané správy</string>
 			<key>one</key>
-			<string>%1$d message selected</string>
+			<string>%1$d vybraná správa</string>
 			<key>other</key>
-			<string>%1$d messages selected</string>
+			<string>%1$d vybraných správ</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
@@ -760,10 +784,12 @@
 			<string>NSStringPluralRuleType</string>
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
+			<key>few</key>
+			<string>%1$d sa pripojili</string>
 			<key>one</key>
-			<string>%1$d joined</string>
+			<string>%1$d sa pripojil/a</string>
 			<key>other</key>
-			<string>%1$d joined</string>
+			<string>%1$d sa pripojilo</string>
 		</dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>%#@COUNT@</string>
