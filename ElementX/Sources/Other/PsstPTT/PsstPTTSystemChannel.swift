@@ -64,7 +64,7 @@ final class PsstPTTSystemChannel: NSObject {
     #endif
 
     /// Channel UUID → (room ID, name), for restoring channels and answering pushes without the session.
-    private static let channelsKey = "psst.ptt.systemChannels"
+    nonisolated private static let channelsKey = "psst.ptt.systemChannels"
 
     var isAvailable: Bool {
         #if canImport(PushToTalk)
