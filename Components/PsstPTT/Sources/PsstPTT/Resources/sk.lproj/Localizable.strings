@@ -1,0 +1,22 @@
+/* PSST (R-2701 F): Vysielačka. {app} = názov aplikácie, %1$@… = argumenty. */
+
+"ptt_title" = "Vysielačka";
+"ptt_connect" = "Pripojiť";
+"ptt_disconnect" = "Odpojiť";
+"ptt_connecting" = "Pripája sa…";
+"ptt_connected" = "Podržte tlačidlo a hovorte";
+"ptt_hold_to_talk" = "Podržte a hovorte";
+"ptt_transmitting" = "Vysielate";
+"ptt_speaking" = "Hovorí %1$@";
+"ptt_unknown_speaker" = "niekto";
+"ptt_failed" = "K vysielačke sa nepodarilo pripojiť.";
+"ptt_connected_count_one" = "%1$@ pripojený";
+"ptt_connected_count_few" = "%1$@ pripojení";
+"ptt_connected_count_other" = "%1$@ pripojených";
+"ptt_channel_name" = "Vysielačka – %1$@";
+
+/* Nastavenia skupiny / kanála (správcovia) */
+"ptt_settings_toggle" = "Vysielačka";
+"ptt_settings_footer" = "Členovia sa k vysielačke pripoja jedným ťuknutím a hovoria, kým držia tlačidlo. Zvuk je šifrovaný a nenahráva sa.";
+"ptt_settings_enable_failed" = "Vysielačku sa nepodarilo zapnúť.";
+"ptt_settings_disable_failed" = "Vysielačku sa nepodarilo vypnúť.";

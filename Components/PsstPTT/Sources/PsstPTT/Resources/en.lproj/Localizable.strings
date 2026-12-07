@@ -1,0 +1,22 @@
+/* PSST (R-2701 F): walkie-talkie. {app} = the app name, %1$@… = arguments. */
+
+"ptt_title" = "Walkie-talkie";
+"ptt_connect" = "Join";
+"ptt_disconnect" = "Leave";
+"ptt_connecting" = "Connecting…";
+"ptt_connected" = "Hold the button to talk";
+"ptt_hold_to_talk" = "Hold to talk";
+"ptt_transmitting" = "You're talking";
+"ptt_speaking" = "%1$@ is talking";
+"ptt_unknown_speaker" = "Someone";
+"ptt_failed" = "Couldn't join the walkie-talkie.";
+"ptt_connected_count_one" = "%1$@ connected";
+"ptt_connected_count_few" = "%1$@ connected";
+"ptt_connected_count_other" = "%1$@ connected";
+"ptt_channel_name" = "Walkie-talkie – %1$@";
+
+/* Group / channel settings (admins) */
+"ptt_settings_toggle" = "Walkie-talkie";
+"ptt_settings_footer" = "Members join the walkie-talkie with one tap and talk while they hold the button. Audio is end-to-end encrypted and never recorded.";
+"ptt_settings_enable_failed" = "Couldn't turn the walkie-talkie on.";
+"ptt_settings_disable_failed" = "Couldn't turn the walkie-talkie off.";
