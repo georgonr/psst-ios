@@ -334,6 +334,13 @@ struct RoomScreen: View {
             }
         }
         
+        // PSST (R-2701-UX A5): the walkie-talkie icon (enabled → walkie room screen; admin → enable sheet; else nothing).
+        if let psstRooms, !isMessageSelectionActive {
+            ToolbarItem(placement: .primaryAction) {
+                PsstWalkieHeaderHost(session: psstRooms)
+            }
+        }
+        
         if context.viewState.roomThreadListEnabled {
             if #available(iOS 26, *) {
                 ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -345,6 +352,9 @@ struct RoomScreen: View {
                 } label: {
                     CompoundIcon(\.threads)
                 }
+                // PSST (R-2701-UX B5): „Vlákna“ / “Threads” as label and tooltip.
+                .accessibilityLabel(L10n.commonThreads)
+                .help(L10n.commonThreads)
             }
         }
     }

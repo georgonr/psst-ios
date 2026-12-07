@@ -178,11 +178,12 @@ final class PsstRoomsScreenSession: ObservableObject {
         self.userSession = userSession
 
         let info = roomProxy.infoPublisher.value
+        // PSST (R-2701 F; R-2701-UX A5): DMs too — a 1:1 walkie-talkie shows the header icon / bar once it is on.
+        if !info.isSpace, !PsstPTTRoomRegistry.shared.isPTTRoom(roomProxy.id) {
+            ptt = PsstPTTRoomBar(roomProxy: roomProxy)
+        }
         guard !info.isDirect, !info.isSpace else { return }
         welcome = PsstWelcomeRoomController(roomProxy: roomProxy) // PSST (R-2701 B1)
-        if !PsstPTTRoomRegistry.shared.isPTTRoom(roomProxy.id) {
-            ptt = PsstPTTRoomBar(roomProxy: roomProxy) // PSST (R-2701 F)
-        }
 
         // Instant UI from what this device already knows, then the real state.
         let registry = PsstRoomsRegistry.shared

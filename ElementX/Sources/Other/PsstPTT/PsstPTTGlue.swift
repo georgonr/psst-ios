@@ -24,7 +24,7 @@ import SwiftUI
 
 @MainActor
 final class PsstPTTSDKBackend: PsstPTTBackend {
-    private let clientProxy: ClientProxyProtocol
+    let clientProxy: ClientProxyProtocol
 
     init(clientProxy: ClientProxyProtocol) {
         self.clientProxy = clientProxy
@@ -176,11 +176,12 @@ final class PsstPTTService: ObservableObject {
         await walkieTalkie.start(joinsSystemChannel: true)
     }
 
-    /// „Odpojiť“: hang up, leave the system channel and the PTT room.
+    /// „Odpojiť“: hang up and leave the system channel. PSST (R-2701-UX A0.4): the PTT room membership is kept, so the
+    /// „Vysielačka“ tab can show who is connected and who speaks; see ``leavePTTRoom(parentRoomID:)``.
     func disconnect() {
         guard let active else { return }
         self.active = nil
-        active.stop(leavesRoom: true)
+        active.stop(leavesRoom: false)
         unregisterToken(roomID: active.pttRoomID)
         if PsstPTTSystemChannel.shared.joinedRoomID == active.pttRoomID {
             PsstPTTSystemChannel.shared.leave()
@@ -212,6 +213,19 @@ final class PsstPTTService: ObservableObject {
                                                userSession: userSession, window: window)
         active = walkieTalkie
         await walkieTalkie.start(joinsSystemChannel: false)
+    }
+
+    /// PSST (R-2701-UX A0.4): the PTT room is left only when the parent is left or its walkie-talkie is turned off.
+    func leavePTTRoom(parentRoomID: String) {
+        if active?.parentRoomID == parentRoomID {
+            disconnect()
+        }
+        guard let pttRoomID = PsstPTTRoomRegistry.shared.pttRoom(forParent: parentRoomID), let backend else { return }
+        Task {
+            guard case .joined = await backend.clientProxy.roomForIdentifier(pttRoomID) else { return }
+            MXLog.info("PSST PTT: leaving the PTT room of \(parentRoomID)")
+            _ = await backend.leaveRoom(pttRoomID)
+        }
     }
 
     // MARK: psst-wake
@@ -273,8 +287,8 @@ extension PsstPTTService: PsstPTTSystemChannelDelegate {
     func systemChannelDidLeave(roomID: String) {
         // A failed walkie-talkie leaves the system channel itself and stays up to show the failure.
         guard let active, active.pttRoomID == roomID, active.connection != .failed else { return }
-        // Left from the system UI: same as „Odpojiť“ (the system channel is already gone).
-        active.stop(leavesRoom: true)
+        // Left from the system UI: same as „Odpojiť“ (the system channel is already gone; the PTT room is kept).
+        active.stop(leavesRoom: false)
         unregisterToken(roomID: roomID)
         self.active = nil
     }
@@ -300,6 +314,8 @@ final class PsstPTTWalkieTalkie: ObservableObject {
     @Published private(set) var floorStatus: PsstPTTFloorStatus = .idle
     @Published private(set) var speakerName: String?
     @Published private(set) var connectedCount = 0
+    /// PSST (R-2701-UX A3): who is connected (active RTC memberships in the PTT room).
+    @Published private(set) var connectedUserIDs: [String] = []
 
     private let userSession: UserSessionProtocol
     private let window: (() -> UIWindow?)?
@@ -507,6 +523,7 @@ final class PsstPTTWalkieTalkie: ObservableObject {
     private func participantsChanged(_ participants: [String]) {
         guard !isStopped else { return }
         connectedCount = Set(participants).count
+        connectedUserIDs = participants
         if isLoaded, connection == .connecting, participants.contains(userSession.clientProxy.userID) {
             connection = .connected
             connectTimeout?.cancel()
@@ -631,6 +648,9 @@ final class PsstPTTWalkieTalkie: ObservableObject {
 final class PsstPTTRoomBar: ObservableObject {
     /// Set while the walkie-talkie of this room is on.
     @Published private(set) var model: PsstPTTBarModel?
+    /// PSST (R-2701-UX A5): may turn the walkie-talkie on (PL ≥ 50; not offered in DMs).
+    let canEnable: Bool
+    var roomID: String { roomProxy.id }
 
     private let roomProxy: JoinedRoomProxyProtocol
     private var pttRoomID: String?
@@ -640,6 +660,9 @@ final class PsstPTTRoomBar: ObservableObject {
 
     init(roomProxy: JoinedRoomProxyProtocol) {
         self.roomProxy = roomProxy
+        let info = roomProxy.infoPublisher.value
+        canEnable = !info.isDirect
+            && (info.powerLevels?.canOwnUser(sendStateEvent: stateEventTypeFromString(s: PsstPTTEventType.parent)) ?? false)
         Task { await load() }
     }
 
@@ -668,9 +691,9 @@ final class PsstPTTRoomBar: ObservableObject {
         guard let pttRoomID = state?.activeRoomID else {
             self.pttRoomID = nil
             model = nil
-            // Turned off by an admin (not merely unknown while offline).
-            if state != nil, let active = PsstPTTService.shared.active, active.parentRoomID == roomProxy.id {
-                PsstPTTService.shared.disconnect()
+            // Turned off by an admin (not merely unknown while offline): PSST (R-2701-UX A0.4) the PTT room is left too.
+            if state != nil {
+                PsstPTTService.shared.leavePTTRoom(parentRoomID: roomProxy.id)
             }
             return
         }

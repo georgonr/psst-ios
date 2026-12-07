@@ -19,6 +19,8 @@ struct RoomMemberDetailsScreen: View {
             // PSST (L2-F): "Edit name" — my custom name for this person (PsstContactsGlue.swift).
             if context.viewState.memberDetails != nil, !context.viewState.isOwnMemberDetails {
                 PsstContactsProfileSection(userID: context.viewState.userID, shownName: context.viewState.memberDetails?.name)
+                // PSST (R-2701-UX A4): the 1:1 walkie-talkie with this person (reused or created).
+                PsstWalkieProfileSection(userID: context.viewState.userID)
             }
             
             if context.viewState.showVerifyIdentitySection {

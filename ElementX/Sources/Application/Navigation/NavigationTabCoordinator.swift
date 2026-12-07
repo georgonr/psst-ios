@@ -27,6 +27,8 @@ import SwiftUI
         /// into the trailing search button in the tab bar.
         let isSearch: Bool
         let accessibilityIdentifier: String?
+        /// PSST (R-2701-UX A1): an SF Symbol instead of the Compound icon (the „Vysielačka“ tab).
+        var psstSystemImage: String?
         var badgeCount = 0
         
         /// Provide the tab's split coordinator in here to have the tab bar automatically hidden
@@ -406,7 +408,11 @@ private struct NavigationTabCoordinatorView<Tag: Hashable>: View {
                     Label {
                         Text(module.details.title)
                     } icon: {
-                        CompoundIcon(module.details.tag == navigationTabCoordinator.selectedTab ? module.details.selectedIcon : module.details.icon)
+                        if let systemImage = module.details.psstSystemImage {
+                            Image(systemName: systemImage) // PSST (R-2701-UX A1)
+                        } else {
+                            CompoundIcon(module.details.tag == navigationTabCoordinator.selectedTab ? module.details.selectedIcon : module.details.icon)
+                        }
                     }
                 }
                 .badge(module.details.badgeCount)
@@ -447,7 +453,11 @@ struct TabRailView<Tag: Hashable>: View {
                         Label {
                             Text(module.details.title)
                         } icon: {
-                            CompoundIcon(isSelected ? module.details.selectedIcon : module.details.icon)
+                            if let systemImage = module.details.psstSystemImage {
+                                Image(systemName: systemImage) // PSST (R-2701-UX A1)
+                            } else {
+                                CompoundIcon(isSelected ? module.details.selectedIcon : module.details.icon)
+                            }
                         }
                     }
                     .buttonStyle(TabButtonStyle(isSelected: isSelected))

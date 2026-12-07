@@ -20,6 +20,8 @@ struct UserProfileScreen: View {
             if !context.viewState.isOwnUser {
                 PsstContactsProfileSection(userID: context.viewState.userID, shownName: context.viewState.userProfile?.displayName,
                                            shownNameIsOriginal: true)
+                // PSST (R-2701-UX A4): the 1:1 walkie-talkie with this person (reused or created).
+                PsstWalkieProfileSection(userID: context.viewState.userID)
             }
         }
         .compoundList()

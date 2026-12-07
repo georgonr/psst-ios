@@ -894,6 +894,7 @@
 		84CAE3E96D93194DA06B9194 /* CallScreenViewModelProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9AD6AE5FC868962F090740 /* CallScreenViewModelProtocol.swift */; };
 		84E514915DF0C168B08A3A0A /* MediaEventsTimelineFlowCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2178B951602AA921A5FD9DC8 /* MediaEventsTimelineFlowCoordinator.swift */; };
 		84EFCB95F9DA2979C8042B26 /* UITestsSignalling.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7F0192CE2F891141A25B49F /* UITestsSignalling.swift */; };
+		84F179F6EE8D00DC1D460DF7 /* PsstWalkieGlue.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBA708DEC667EEE6802EEA56 /* PsstWalkieGlue.swift */; };
 		8544657DEEE717ED2E22E382 /* RoomNotificationSettingsProxyMock.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5D1BAA90F3A073D91B4F16B /* RoomNotificationSettingsProxyMock.swift */; };
 		854E82E064BA53CD0BC45600 /* LocationRoomTimelineItemContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD6613DE16AD26B3A74DA1F5 /* LocationRoomTimelineItemContent.swift */; };
 		8587A53DE8EF94FD796DC375 /* RoomAvatarImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEF5FE93A06F563B477F024A /* RoomAvatarImage.swift */; };
@@ -3119,6 +3120,7 @@
 		DB2C23D856FC8F96EE80D6CC /* PsstContacts */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PsstContacts; path = Components/PsstContacts; sourceTree = SOURCE_ROOT; };
 		DB6F137B69DCB59353E37B80 /* TimelineItemKeyForwarder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineItemKeyForwarder.swift; sourceTree = "<group>"; };
 		DB9292E3516E65DED7130684 /* HomeserverHistoryManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeserverHistoryManagerTests.swift; sourceTree = "<group>"; };
+		DBA708DEC667EEE6802EEA56 /* PsstWalkieGlue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PsstWalkieGlue.swift; sourceTree = "<group>"; };
 		DBEDCEC9D908C19C63D24395 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		DC0AEA686E425F86F6BA0404 /* UNNotification+Creator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UNNotification+Creator.swift"; sourceTree = "<group>"; };
 		DC10CCC8D68B863E20660DBC /* MessageForwardingScreenViewModelProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageForwardingScreenViewModelProtocol.swift; sourceTree = "<group>"; };
@@ -5822,6 +5824,7 @@
 				EC6D7527BF2D8DD67C9585DD /* PsstPTTCallSession.swift */,
 				1DB008C4F41546682D500F20 /* PsstPTTGlue.swift */,
 				D9C062AC0F51C84C1410315E /* PsstPTTSystemChannel.swift */,
+				DBA708DEC667EEE6802EEA56 /* PsstWalkieGlue.swift */,
 			);
 			path = PsstPTT;
 			sourceTree = "<group>";
@@ -9525,6 +9528,7 @@
 				9B0864E3082DDA1335C74AB9 /* PsstScreenProtection.swift in Sources */,
 				142771925D6FF84F49FBD0EF /* PsstToolsBridge.swift in Sources */,
 				4C804077559A6C9F461F6A87 /* PsstToolsRoomSection.swift in Sources */,
+				84F179F6EE8D00DC1D460DF7 /* PsstWalkieGlue.swift in Sources */,
 				2835FD52F3F618D07F799B3D /* Publisher.swift in Sources */,
 				A4CCFCD320600E27AF60EAC9 /* QRCodeErrorView.swift in Sources */,
 				4949C8C12669D1B5E082366E /* QRCodeLoginScreen.swift in Sources */,

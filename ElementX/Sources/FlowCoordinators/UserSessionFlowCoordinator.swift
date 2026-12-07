@@ -10,6 +10,7 @@ import AVKit
 import Combine
 import Compound
 import ElementCall
+import PsstPTT
 import SwiftState
 import SwiftUI
 
@@ -21,7 +22,7 @@ enum UserSessionFlowCoordinatorAction {
 }
 
 class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
-    enum HomeTab: Hashable { case chats, spaces, search }
+    enum HomeTab: Hashable { case chats, spaces, search, walkie } // PSST (R-2701-UX A1): walkie = „Vysielačka“
     
     private let navigationRootCoordinator: NavigationRootCoordinator
     private let navigationTabCoordinator: NavigationTabCoordinator<HomeTab>
@@ -42,6 +43,10 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
     private let chatsTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails
     private let spacesTabFlowCoordinator: SpacesTabFlowCoordinator
     private let spacesTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails
+    
+    /// PSST (R-2701-UX A1): the „Vysielačka“ tab (PsstWalkieGlue.swift).
+    private let walkieTabStackCoordinator: NavigationStackCoordinator
+    private let walkieTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails
     
     private let searchScreenCoordinator: SearchScreenCoordinator?
     private let searchTabNavigationStackCoordinator: NavigationStackCoordinator?
@@ -111,6 +116,15 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         
         spacesTabDetails.navigationSplitCoordinator = spacesSplitCoordinator
         
+        // PSST (R-2701-UX A1): the „Vysielačka“ tab, next to Chats and Spaces.
+        walkieTabStackCoordinator = NavigationStackCoordinator()
+        walkieTabDetails = .init(tag: HomeTab.walkie,
+                                 title: pttTr("ptt_title"),
+                                 icon: \.chat,
+                                 selectedIcon: \.chatSolid,
+                                 accessibilityIdentifier: "psst-walkie-tab")
+        walkieTabDetails.psstSystemImage = "antenna.radiowaves.left.and.right"
+        
         if flowParameters.userSession.userSettings.app.globalSearchEnabled {
             let searchCoordinator = SearchScreenCoordinator(parameters: .init(roomSummaryProvider: flowParameters.userSession.clientProxy.alternateRoomSummaryProvider,
                                                                               userSession: flowParameters.userSession,
@@ -139,7 +153,8 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         
         var tabs: [NavigationTabCoordinator<HomeTab>.Tab] = [
             .init(coordinator: chatsSplitCoordinator, details: chatsTabDetails),
-            .init(coordinator: spacesSplitCoordinator, details: spacesTabDetails)
+            .init(coordinator: spacesSplitCoordinator, details: spacesTabDetails),
+            .init(coordinator: walkieTabStackCoordinator, details: walkieTabDetails) // PSST (R-2701-UX A1)
         ]
         
         if let searchTabNavigationStackCoordinator, let searchTabDetails {
@@ -152,6 +167,12 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         configureStateMachine()
         
         setupObservers()
+        
+        // PSST (R-2701-UX A1): the walkie-talkie tab opens chats and room details through the normal app routes.
+        PsstWalkieRouter.shared.register(stack: walkieTabStackCoordinator,
+                                         userSession: flowParameters.userSession,
+                                         selectTab: { [weak self] in self?.navigationTabCoordinator.selectedTab = .walkie },
+                                         openRoute: { [weak self] route in self?.handleAppRoute(route, animated: true) })
     }
     
     func start(animated: Bool) {

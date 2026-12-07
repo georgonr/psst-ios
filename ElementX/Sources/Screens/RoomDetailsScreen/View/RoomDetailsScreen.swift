@@ -51,6 +51,11 @@ struct RoomDetailsScreen: View {
                 PsstNoForwardSection(model: psstNoForward)
             }
             
+            // PSST (R-2701-UX A4): DM details — the 1:1 walkie-talkie with the other person.
+            if let recipient = context.viewState.dmRecipientInfo?.member {
+                PsstWalkieProfileSection(userID: recipient.id)
+            }
+            
             if let psstLab, let recipient = context.viewState.dmRecipientInfo?.member {
                 PsstLabLoRaSection(model: psstLab, recipientID: recipient.id)
             }
