@@ -235,7 +235,9 @@ public struct PsstSpaceCreationSpec: Equatable, Sendable {
                 ["type": "m.room.history_visibility", "state_key": "", "content": ["history_visibility": historyVisibility]]
             ],
             "power_level_content_override": ["events_default": eventsDefault, "state_default": stateDefault, "invite": invite,
-                                             "kick": kick, "ban": ban, "redact": redact, "users": [creatorUserID: 100]]
+                                             "kick": kick, "ban": ban, "redact": redact]
+            // PSST (R-2701): no `users` — room version 12 (the psst.pro default) rejects the creator in content.users;
+            // without the key the server keeps the creator at 100 (v1–v11) or makes them the privileged creator (v12).
         ]
         if let topic { body["topic"] = topic }
         return body

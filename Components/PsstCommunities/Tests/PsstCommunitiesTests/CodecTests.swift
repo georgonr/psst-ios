@@ -37,7 +37,7 @@ import Testing
     @Test func createRoomBodyPublic() {
         let request = PsstCommunityCreationRequest(name: " ZŠ Hlavná ", description: "Škola", creatorUserID: "@jana:psst.pro")
         let spec = PsstCommunitySpecs.space(request)
-        #expect(PsstJSON.string(spec.createRoomBody) == #"{"creation_content":{"type":"m.space"},"initial_state":[{"content":{"join_rule":"public"},"state_key":"","type":"m.room.join_rules"},{"content":{"history_visibility":"shared"},"state_key":"","type":"m.room.history_visibility"}],"name":"ZŠ Hlavná","power_level_content_override":{"ban":100,"events_default":100,"invite":0,"kick":100,"redact":100,"state_default":100,"users":{"@jana:psst.pro":100}},"preset":"private_chat","topic":"Škola","visibility":"private"}"#)
+        #expect(PsstJSON.string(spec.createRoomBody) == #"{"creation_content":{"type":"m.space"},"initial_state":[{"content":{"join_rule":"public"},"state_key":"","type":"m.room.join_rules"},{"content":{"history_visibility":"shared"},"state_key":"","type":"m.room.history_visibility"}],"name":"ZŠ Hlavná","power_level_content_override":{"ban":100,"events_default":100,"invite":0,"kick":100,"redact":100,"state_default":100},"preset":"private_chat","topic":"Škola","visibility":"private"}"#)
         #expect(spec.isEncrypted == false)
     }
 
