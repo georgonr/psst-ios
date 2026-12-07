@@ -6,6 +6,7 @@
 //
 
 import Compound
+import PsstRooms
 import SwiftUI
 
 struct RoomThreadListScreen: View {
@@ -29,6 +30,12 @@ struct RoomThreadListScreen: View {
             }
         }
         .background(Color.compound.bgCanvasDefault.ignoresSafeArea())
+        // PSST (R-2701-UX B5): what threads are, and the „Viac v pomocníkovi“ link, while there are none.
+        .overlay {
+            if context.viewState.items.isEmpty, context.viewState.psstEndReached {
+                PsstThreadsEmptyState()
+            }
+        }
         .navigationTitle(L10n.commonThreads)
         .navigationBarTitleDisplayMode(.inline)
     }

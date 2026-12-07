@@ -15,6 +15,8 @@ struct RoomThreadListScreenViewState: BindableState {
     var items = [RoomThreadListItem]()
     
     var isPaginating = false
+    /// PSST (R-2701-UX B5): all threads are loaded (the empty state is shown only then).
+    var psstEndReached = false
     
     var bindings: RoomThreadListScreenViewStateBindings
 }

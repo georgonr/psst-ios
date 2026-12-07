@@ -39,6 +39,7 @@ class RoomThreadListScreenViewModel: RoomThreadListScreenViewModelType, RoomThre
             .sink { [weak self] paginationState in
                 guard let self else { return }
                 state.isPaginating = paginationState == .loading
+                if case .idle(endReached: true) = paginationState { state.psstEndReached = true } // PSST (R-2701-UX B5)
                 Task { await self.paginateIfNecessary(paginationState: paginationState) }
             }
             .store(in: &cancellables)

@@ -21,8 +21,10 @@ struct RoomListFilterView: View {
 }
 
 private struct FilterToggleStyle: ToggleStyle {
+    // PSST (R-2701-UX B1): the unselected boundary must reach 3:1 against the page. borderInteractiveSecondary (alpha
+    // gray 600) gives 1.76:1 in light and dark; borderInteractivePrimary (gray 800) gives 3.5:1. Text: 16.9:1 / 16.0:1.
     private func strokeColor(isOn: Bool) -> Color {
-        isOn ? .compound.bgActionPrimaryRest : .compound.borderInteractiveSecondary
+        isOn ? .compound.bgActionPrimaryRest : .compound.borderInteractivePrimary
     }
     
     private func backgroundColor(isOn: Bool) -> Color {

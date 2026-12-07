@@ -272,8 +272,11 @@ public struct PsstCommunitiesFilterChip: View {
                 .font(.subheadline.weight(.medium))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .foregroundStyle(home.isShowingCommunities ? Color.white : Color.primary)
-                .background(Capsule().fill(home.isShowingCommunities ? Color.accentColor : Color.secondary.opacity(0.15)))
+                // PSST (R-2701-UX B1): like the other filter chips. Unselected: primary text on the page (≥ 15:1) with a
+                // 50 % primary outline (3.9:1 light, 5:1 dark; the old 15 % grey fill was 1.2:1); selected: inverted.
+                .foregroundStyle(home.isShowingCommunities ? AnyShapeStyle(.background) : AnyShapeStyle(Color.primary))
+                .background(Capsule().fill(home.isShowingCommunities ? Color.primary : Color.clear))
+                .overlay(Capsule().strokeBorder(home.isShowingCommunities ? Color.primary : Color.primary.opacity(0.5), lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(home.isShowingCommunities ? .isSelected : [])

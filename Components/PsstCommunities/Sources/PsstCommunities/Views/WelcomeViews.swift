@@ -20,6 +20,7 @@ public struct PsstWelcomeSettingsView: View {
                     Section {
                         TextField(communitiesTr("welcome_placeholder"), text: $model.text, axis: .vertical)
                             .lineLimit(4...12)
+                            .frame(maxWidth: .infinity, alignment: .leading) // PSST (R-2701-UX B4): full width, ≥ 4 lines
                     } footer: {
                         Text(communitiesTr("welcome_remaining", model.remaining))
                             .foregroundStyle(model.remaining < 0 ? Color.red : Color.secondary)
