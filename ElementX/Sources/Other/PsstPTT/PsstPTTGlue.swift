@@ -92,6 +92,11 @@ final class PsstPTTSDKBackend: PsstPTTBackend {
 
     func leaveRoom(_ roomID: String) async -> Bool {
         guard case .joined(let proxy) = await clientProxy.roomForIdentifier(roomID) else { return true }
+        // PSST (R-2701 F, QA): the creator stays. A restricted room needs a joined member allowed to invite to let the
+        // next member in; in room version 12 that is only the creator, so without them nobody could join again.
+        if proxy.infoPublisher.value.creators.contains(proxy.ownUserID) {
+            return true
+        }
         if case .success = await proxy.leaveRoom() {
             return true
         }
