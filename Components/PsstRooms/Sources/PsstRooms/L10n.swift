@@ -33,7 +33,7 @@ public enum PsstPlural {
     }
 
     /// The language the package's strings are shown in right now.
-    static var currentLanguage: String {
+    public static var currentLanguage: String {
         Bundle.module.preferredLocalizations.first ?? "en"
     }
 }

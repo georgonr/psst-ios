@@ -94,3 +94,29 @@
 /* Gallery */
 "gallery_channel_posts" = "Channel posts";
 "gallery_room_list" = "Room list icons";
+
+/* PSST (R-2701-UX C/H): help (the content lives on psst.pro/docs) */
+"help_title" = "Help";
+"help_documentation" = "Documentation";
+"help_more" = "More in Help";
+"help_topic_first_steps" = "First steps";
+"help_topic_account" = "Account and sign-in";
+"help_topic_verification" = "Device verification and key backup";
+"help_topic_chats" = "Chats";
+"help_topic_groups" = "Groups";
+"help_topic_channels" = "Channels and comments";
+"help_topic_communities" = "Communities";
+"help_topic_threads" = "Threads and topics";
+"help_topic_walkie_talkie" = "Walkie-talkie";
+"help_topic_calls" = "Calls";
+"help_topic_round_video" = "Round videos";
+"help_topic_screen_protection" = "Screen protection and forwarding ban";
+"help_topic_welcome" = "Welcome message";
+"help_topic_lora" = "LoRa";
+"help_topic_notifications" = "Notifications";
+"help_topic_desktop_web" = "Desktop and web";
+"help_topic_install" = "Installation and updates";
+"help_topic_privacy" = "Privacy";
+"help_topic_faq" = "FAQ";
+"help_topic_changelog" = "Changelog";
+"threads_empty" = "Threads keep replies to one message together so the main chat stays tidy. Start one from a message's menu → Reply in thread.";

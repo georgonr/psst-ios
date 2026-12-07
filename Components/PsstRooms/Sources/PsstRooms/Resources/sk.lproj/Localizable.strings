@@ -94,3 +94,29 @@
 /* Galéria */
 "gallery_channel_posts" = "Príspevky kanála";
 "gallery_room_list" = "Ikony v zozname miestností";
+
+/* PSST (R-2701-UX C/H): pomocník (obsah je na webe psst.pro/docs) */
+"help_title" = "Pomocník";
+"help_documentation" = "Dokumentácia";
+"help_more" = "Viac v pomocníkovi";
+"help_topic_first_steps" = "Prvé kroky";
+"help_topic_account" = "Účet a prihlásenie";
+"help_topic_verification" = "Overenie zariadení a záloha kľúča";
+"help_topic_chats" = "Rozhovory";
+"help_topic_groups" = "Skupiny";
+"help_topic_channels" = "Kanály a komentáre";
+"help_topic_communities" = "Komunity";
+"help_topic_threads" = "Vlákna a témy";
+"help_topic_walkie_talkie" = "Vysielačka";
+"help_topic_calls" = "Hovory";
+"help_topic_round_video" = "Okrúhle videá";
+"help_topic_screen_protection" = "Ochrana obrazovky a zákaz preposielania";
+"help_topic_welcome" = "Uvítacia správa";
+"help_topic_lora" = "LoRa";
+"help_topic_notifications" = "Notifikácie";
+"help_topic_desktop_web" = "Desktop a web";
+"help_topic_install" = "Inštalácia a aktualizácia";
+"help_topic_privacy" = "Súkromie";
+"help_topic_faq" = "Časté otázky";
+"help_topic_changelog" = "História zmien";
+"threads_empty" = "Vlákna držia odpovede na jednu správu pokope, aby hlavný rozhovor ostal prehľadný. Vlákno začnete cez ponuku správy → Odpovedať vo vlákne.";

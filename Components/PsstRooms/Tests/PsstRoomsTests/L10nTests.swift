@@ -45,6 +45,8 @@ import Testing
                 used.formUnion(["\(base)_one", "\(base)_few", "\(base)_other"])
             }
         }
+        // PSST (R-2701-UX C/H): the help topic titles are looked up by slug.
+        used.formUnion(PsstHelp.topics.map { PsstHelp.titleKey(topic: $0) })
         #expect(used.count > 60)
         #expect(used.subtracting(en.keys).isEmpty, "missing: \(used.subtracting(en.keys).sorted())")
         #expect(Set(en.keys).subtracting(used).isEmpty, "unused: \(Set(en.keys).subtracting(used).sorted())")
@@ -60,7 +62,7 @@ import Testing
 
     @Test func slovakIsNotEnglish() throws {
         let en = try table("en"), sk = try table("sk")
-        let same = en.filter { sk[$0.key] == $0.value && $0.value.count > 3 }.map(\.key)
+        let same = en.filter { sk[$0.key] == $0.value && $0.value.count > 3 && $0.key != "help_topic_lora" }.map(\.key) // LoRa in both
         #expect(same.isEmpty, "untranslated: \(same)")
     }
 }
