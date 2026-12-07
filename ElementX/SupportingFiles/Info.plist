@@ -63,10 +63,12 @@
 	<string>$(APP_DISPLAY_NAME) needs camera access so you can take photos or videos and send them in a chat, and for video calls.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID is used to protect access to your account.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>$(APP_DISPLAY_NAME) uses your location only while you share it in a chat yourself. Live sharing you start keeps running in the background until its set time ends or you stop it, so the people in the chat keep seeing where you are. It is sent only to them, end-to-end encrypted (public channels are not encrypted).</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>$(APP_DISPLAY_NAME) uses your location only when you send it to a chat or start live sharing. Only the people in the chat can see it; in encrypted chats it is encrypted.</string>
+	<string>$(APP_DISPLAY_NAME) uses your location only when you share it in a chat yourself, once or as live sharing. It is sent only to the people in that chat, end-to-end encrypted (public channels are not encrypted).</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>$(APP_DISPLAY_NAME) needs microphone access so you can record and send voice messages, for calls, and to talk on the walkie-talkie.</string>
+	<string>$(APP_DISPLAY_NAME) needs microphone access so you can record and send voice messages, for calls and for the walkie-talkie.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>This lets you save images and videos to your photo library.</string>
 	<key>NSUserActivityTypes</key>

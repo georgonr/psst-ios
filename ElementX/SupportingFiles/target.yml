@@ -90,9 +90,12 @@ targets:
         ]
         # PSST (D94/D97): English texts; en/sk InfoPlist.strings carry the same psst texts (Localazy no longer writes them).
         NSCameraUsageDescription: $(APP_DISPLAY_NAME) needs camera access so you can take photos or videos and send them in a chat, and for video calls.
-        NSMicrophoneUsageDescription: $(APP_DISPLAY_NAME) needs microphone access so you can record and send voice messages, for calls, and to talk on the walkie-talkie.
+        NSMicrophoneUsageDescription: $(APP_DISPLAY_NAME) needs microphone access so you can record and send voice messages, for calls and for the walkie-talkie.
         NSPhotoLibraryAddUsageDescription: This lets you save images and videos to your photo library.
-        NSLocationWhenInUseUsageDescription: $(APP_DISPLAY_NAME) uses your location only when you send it to a chat or start live sharing. Only the people in the chat can see it; in encrypted chats it is encrypted.
+        NSLocationWhenInUseUsageDescription: $(APP_DISPLAY_NAME) uses your location only when you share it in a chat yourself, once or as live sharing. It is sent only to the people in that chat, end-to-end encrypted (public channels are not encrypted).
+        # PSST (R-2701-FIX, D135): the binary references requestAlwaysAuthorization (live location manager), so Apple
+        # requires this key (ITMS-90683); psst itself only ever asks for While Using.
+        NSLocationAlwaysAndWhenInUseUsageDescription: $(APP_DISPLAY_NAME) uses your location only while you share it in a chat yourself. Live sharing you start keeps running in the background until its set time ends or you stop it, so the people in the chat keep seeing where you are. It is sent only to them, end-to-end encrypted (public channels are not encrypted).
         NSFaceIDUsageDescription: Face ID is used to protect access to your account.
         # PSST (D99): optional LoRa section — asked only when the user opens LoRa and searches for a radio
         NSBluetoothAlwaysUsageDescription: $(APP_DISPLAY_NAME) uses Bluetooth only when you open LoRa, to connect to your own Meshtastic LoRa radio and send and receive LoRa messages. It does not track other devices or your location.
