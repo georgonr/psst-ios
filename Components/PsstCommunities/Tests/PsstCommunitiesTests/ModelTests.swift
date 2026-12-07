@@ -109,6 +109,12 @@ import Testing
         #expect(PsstWelcomeDisplay.card(events: events, ownJoinedAt: t0, state: on, isDismissed: true) == nil)
         #expect(PsstWelcomeDisplay.card(events: events, ownJoinedAt: t0, state: .off, isDismissed: false) == nil)
         #expect(PsstWelcomeDisplay.card(events: events, ownJoinedAt: nil, state: on, isDismissed: false) == nil)
+        // QA BUG5: a member who was already there when the welcome ($orig at 0) was set never gets the card;
+        // one who joined later (and cannot read $orig) gets the newest re-post
+        let stateWithOriginal = PsstWelcomeState(enabled: true, eventID: "$orig")
+        #expect(PsstWelcomeDisplay.card(events: events, ownJoinedAt: t0.addingTimeInterval(-10), state: stateWithOriginal, isDismissed: false) == nil)
+        #expect(PsstWelcomeDisplay.card(events: Array(events.dropFirst()), ownJoinedAt: t0.addingTimeInterval(200), state: stateWithOriginal,
+                                        isDismissed: false)?.eventID == "$r1")
     }
 
     @Test func storeRemembersDismissalAndReposts() {

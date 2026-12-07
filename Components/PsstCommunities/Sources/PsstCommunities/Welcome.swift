@@ -160,6 +160,13 @@ public enum PsstWelcomeDisplay {
     /// The newest welcome sent at or after the own join — shown once per room, unless dismissed or switched off.
     public static func card(events: [PsstWelcomeEvent], ownJoinedAt: Date?, state: PsstWelcomeState?, isDismissed: Bool) -> PsstWelcomeEvent? {
         guard !isDismissed, let ownJoinedAt, state?.enabled != false else { return nil }
+        // PSST (R-2701, QA BUG5): only for NEW members — whoever was already in the room when the welcome was set
+        // (the original event, readable to them) gets no card, neither from the original nor from re-posts.
+        // A member who joined later cannot decrypt the original, so it is missing from `events` for them.
+        if let originalID = state?.eventID, let original = events.first(where: { $0.eventID == originalID }),
+           ownJoinedAt <= original.timestamp {
+            return nil
+        }
         return events.filter { $0.timestamp >= ownJoinedAt }.max { $0.timestamp < $1.timestamp }
     }
 }
