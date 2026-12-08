@@ -16,6 +16,7 @@ import AVFoundation
 import Combine
 import Foundation
 import MatrixRustSDK
+import PsstCallDiagnostics
 import PsstContacts
 import PsstPTT
 import PsstRooms
@@ -119,13 +120,57 @@ final class PsstPTTService: ObservableObject {
     private var window: (() -> UIWindow?)?
     private var pendingWakeRoomID: String?
     private var callCancellable: AnyCancellable?
+    /// PSST (R-2701-IOS F): the PTT room a wake push or a restored channel is being reconnected to.
+    private var resumingRoomID: String?
+    private var incomingCallObserver: NSObjectProtocol?
 
     private init() { }
 
-    /// Called at launch (AppDelegate): Apple wants the channel manager as early as possible.
+    /// Called at launch (AppDelegate): Apple wants the channel manager as early as possible. The call manager's PushKit
+    /// registry already exists by then (AppCoordinator, created in `Application.init`), and creating the channel manager
+    /// is asynchronous, so nothing here can hold up an incoming call's report to CallKit.
     func startSystemChannel() {
         PsstPTTSystemChannel.shared.delegate = self
         PsstPTTSystemChannel.shared.start()
+        // PSST (R-2701-IOS F): a call CallKit accepted makes the walkie-talkie stand down (ElementCallManager posts it).
+        incomingCallObserver = NotificationCenter.default.addObserver(forName: .psstIncomingCallReported, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                PsstPTTService.shared.incomingCallReported()
+            }
+        }
+    }
+
+    /// PSST (R-2701-IOS F): an incoming call is ringing through CallKit. Calls have priority over push-to-talk: an own
+    /// transmission stops at once, and a system channel no walkie-talkie stands behind (restored by the system but never
+    /// reconnected) is left, so it can't hold the audio session or the system UI. A connected walkie-talkie stays
+    /// joined while the call only rings; it is disconnected when the call is answered (`register`).
+    func incomingCallReported() {
+        let channel = PsstPTTSystemChannel.shared
+        var action = "none"
+        if channel.isTransmitting {
+            channel.stopTransmitting()
+            action = "stopTransmitting"
+        }
+        if leaveStaleSystemChannel() {
+            action += "+leaveStaleChannel"
+        }
+        PsstCallDiag.record(.ptt, .pttStandDown, [CallDiagnosticsKey.action: action,
+                                                  CallDiagnosticsKey.joinedRoomID: channel.joinedRoomID ?? "none",
+                                                  CallDiagnosticsKey.hasActiveWalkie: String(active != nil)])
+    }
+
+    /// PSST (R-2701-IOS F): leaves the system channel when no walkie-talkie is connected behind it (and none is being
+    /// reconnected). Returns whether it left.
+    @discardableResult
+    private func leaveStaleSystemChannel() -> Bool {
+        let channel = PsstPTTSystemChannel.shared
+        guard let joinedRoomID = channel.joinedRoomID, active == nil, userSession != nil,
+              resumingRoomID != joinedRoomID, pendingWakeRoomID != joinedRoomID else {
+            return false
+        }
+        MXLog.info("PSST PTT: leaving the system channel of \(joinedRoomID), no walkie-talkie is connected behind it")
+        channel.leave()
+        return true
     }
 
     /// Called by ChatsTabFlowCoordinator once the session is up.
@@ -138,9 +183,13 @@ final class PsstPTTService: ObservableObject {
         callCancellable = userSession.elementCallService.ongoingCallRoomIDPublisher
             .receive(on: DispatchQueue.main)
             .sink { [weak self] roomID in
-                guard roomID != nil, self?.active != nil else { return }
+                guard roomID != nil, let self else { return }
+                guard active != nil else {
+                    leaveStaleSystemChannel() // PSST (R-2701-IOS F)
+                    return
+                }
                 MXLog.info("PSST PTT: a call started, leaving the walkie-talkie")
-                self?.disconnect()
+                disconnect()
             }
         if let pendingWakeRoomID {
             self.pendingWakeRoomID = nil
@@ -180,7 +229,11 @@ final class PsstPTTService: ObservableObject {
     /// „Odpojiť“: hang up and leave the system channel. PSST (R-2701-UX A0.4): the PTT room membership is kept, so the
     /// „Vysielačka“ tab can show who is connected and who speaks; see ``leavePTTRoom(parentRoomID:)``.
     func disconnect() {
-        guard let active else { return }
+        guard let active else {
+            // PSST (R-2701-IOS F): no walkie-talkie, but the system may still have its channel joined (restored).
+            leaveStaleSystemChannel()
+            return
+        }
         self.active = nil
         active.stop(leavesRoom: false)
         unregisterToken(roomID: active.pttRoomID)
@@ -199,9 +252,19 @@ final class PsstPTTService: ObservableObject {
             await active.ensureConnected()
             return
         }
+        resumingRoomID = pttRoomID
+        defer {
+            if resumingRoomID == pttRoomID {
+                resumingRoomID = nil
+            }
+        }
         guard let backend,
               let parent = PsstPTTRoomState(json: await backend.readState(roomID: pttRoomID, eventType: PsstPTTEventType.room)) else {
             MXLog.warning("PSST PTT: cannot resume \(pttRoomID), its parent is unknown")
+            // PSST (R-2701-IOS F): don't leave the system channel joined with nothing behind it.
+            if active == nil, PsstPTTSystemChannel.shared.joinedRoomID == pttRoomID {
+                PsstPTTSystemChannel.shared.leave()
+            }
             return
         }
         var parentName = pttTr("ptt_title")
