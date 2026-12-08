@@ -69,8 +69,9 @@ import Testing
             ("walkie_connected_names", "Pripojení: %1$@", "Connected: %1$@"),
             ("walkie_nobody_connected", "Nikto nie je pripojený", "Nobody is connected"),
             ("walkie_enable", "Zapnúť vysielačku", "Turn on walkie-talkie"),
-            ("walkie_empty", "Vysielačka je hlasový kanál ako vysielačka: podržte tlačidlo a hovorte, ostatní vás hneď počujú. Zvuk je šifrovaný end-to-end a nenahráva sa.",
-             "A walkie-talkie is a voice channel: hold the button and talk, the others hear you right away. Audio is end-to-end encrypted and never recorded."),
+            // PSST (R-2701-IOS D): every transmission is saved as an encrypted voice message.
+            ("walkie_empty", "Vysielačka je hlasový kanál ako vysielačka: podržte tlačidlo a hovorte, ostatní vás hneď počujú. Každé vysielanie sa uloží do rozhovoru ako šifrovaná hlasová správa; server vidí len metadáta.",
+             "A walkie-talkie is a voice channel: hold the button and talk, the others hear you right away. Every transmission is saved to the chat as an encrypted voice message; the server sees only metadata."),
             ("walkie_enable_text", "Členovia sa budú môcť jedným ťuknutím pripojiť a hovoriť podržaním tlačidla. Hovoriť môže vždy len jeden.",
              "Members can join with one tap and talk by holding the button. Only one person can talk at a time.")
         ]

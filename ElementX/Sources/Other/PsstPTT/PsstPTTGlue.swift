@@ -12,6 +12,7 @@
 // See DECISIONS R-2701 F.
 //
 
+import AVFoundation
 import Combine
 import Foundation
 import MatrixRustSDK
@@ -300,6 +301,10 @@ extension PsstPTTService: PsstPTTSystemChannelDelegate {
     func systemChannelReceivedToken(_ token: Data, roomID: String) {
         registerToken(token, roomID: roomID)
     }
+
+    func systemChannelAudioSessionChanged(activated: Bool) {
+        active?.audioSessionChanged(activated: activated)
+    }
 }
 
 // MARK: - One connected walkie-talkie
@@ -318,10 +323,34 @@ final class PsstPTTWalkieTalkie: ObservableObject {
     @Published private(set) var connectedUserIDs: [String] = []
     /// PSST (R-2701-UX QA, Q4): why the last take could not be sent (shown until dismissed or the next press).
     @Published private(set) var sendFailure: PsstPTTSendFailure?
+    /// PSST (R-2701-IOS B): the own account has devices that make encrypted messages fail (the small notice; the
+    /// walkie-talkie itself keeps working).
+    @Published private(set) var hasUnsignedDevices = false
+    /// PSST (R-2701-IOS B): the own device IDs an encrypted send was refused for.
+    private(set) var unsignedErrorDeviceIDs = Set<String>()
 
     private let userSession: UserSessionProtocol
     private let window: (() -> UIWindow?)?
     private let floorControl: PsstPTTFloor
+    private let floorDelivery: PsstPTTFloorDelivery
+    private var sawUnsignedDeviceError = false
+    private var auditFoundUnsignedDevices = false
+    /// PSST (R-2701-IOS A): the app side of the diagnostics.
+    private var nativeDiagnostics = PsstPTTNativeDiagnostics()
+    private var monitorTask: Task<Void, Never>?
+    private var isMicrophoneOn = false
+    private var transmissionWindow: TalkWindow?
+    private var receptionWindow: TalkWindow?
+    /// PSST (R-2701-IOS D): recordings of the own transmissions (only when the parent room is encrypted).
+    private var parentIsEncrypted = false
+    private var recordingID = 0
+    private var recordingStarts: [Int: Date] = [:]
+
+    /// The page reports at the start of a transmission / of somebody's talk, and the loudest level since.
+    private struct TalkWindow {
+        var start: PsstPTTPageStats?
+        var maxLevel: Double = 0
+    }
     private var pttRoom: JoinedRoomProxyProtocol?
     private var callSession: PsstPTTCallSession?
     private var floorSubscription: TaskHandle?
@@ -342,6 +371,7 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         self.userSession = userSession
         self.window = window
         floorControl = PsstPTTFloor(ownUserID: userSession.clientProxy.userID, initialSeq: Int(Date().timeIntervalSince1970))
+        floorDelivery = PsstPTTFloorDelivery(ownUserID: userSession.clientProxy.userID)
     }
 
     private var usesSystemChannel: Bool {
@@ -366,6 +396,8 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         pttRoom = room
         await cacheNames()
         observe(room)
+        startMonitor()
+        Task { [weak self] in await self?.auditOwnDevices() }
         if joinsSystemChannel, PsstPTTSystemChannel.shared.isAvailable {
             PsstPTTSystemChannel.shared.join(roomID: pttRoomID, name: pttTr("ptt_channel_name", parentName))
         }
@@ -421,6 +453,7 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         floorSubscription = nil
         cancellables.removeAll()
         tickTask?.cancel()
+        monitorTask?.cancel()
         connectTimeout?.cancel()
         connection = .disconnected
         floorStatus = .idle
@@ -555,6 +588,8 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         case .ended:
             MXLog.info("PSST PTT: Element Call ended the walkie-talkie session")
             fail()
+        case .recording(let file):
+            recordingFinished(file)
         }
     }
 
@@ -566,20 +601,15 @@ final class PsstPTTWalkieTalkie: ObservableObject {
             case .sendRelease(let seq):
                 send(.release(seq))
             case .setMicrophone(let isEnabled):
-                callSession?.setMicrophoneEnabled(isEnabled)
+                microphoneChanged(isEnabled)
             case .playTone(let tone):
                 // With a system channel the system plays its own talk / receive sounds (Apple's rule).
                 if tone == .busy || !usesSystemChannel {
                     callSession?.play(tone)
                 }
             case .wake:
-                // Once the take went out, so the woken devices find it when they sync.
-                let previous = sendChain
-                let pttRoomID = pttRoomID
-                sendChain = Task {
-                    await previous?.value
-                    PsstPTTService.shared.wake(roomID: pttRoomID)
-                }
+                // PSST (R-2701-IOS B): the wake push follows the first copy of the take that went out (delivered(_:)).
+                break
             case .scheduleAutoRelease(let seq, let delay):
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(delay))
@@ -599,6 +629,16 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         let status = floorControl.status
         guard status != floorStatus else { return }
         floorStatus = status
+        // PSST (R-2701-IOS A): one log line per received talk (what arrived, how loud).
+        if case .speaking = status {
+            if receptionWindow == nil {
+                receptionWindow = TalkWindow(start: callSession?.stats)
+            }
+        } else if let receptionWindow {
+            MXLog.info(PsstPTTTransmissionSummary.line(sending: false, start: receptionWindow.start, end: callSession?.stats,
+                                                       maxLevel: receptionWindow.maxLevel))
+            self.receptionWindow = nil
+        }
         if case .speaking(let userID) = status {
             speakerName = Self.displayName(of: userID)
             if usesSystemChannel {
@@ -612,29 +652,249 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         }
     }
 
-    /// Floor events go out in order (a release never overtakes its take), as normal encrypted room events.
+    /// Floor events go out in order (a release never overtakes its take). PSST (R-2701-IOS B): each one twice — as a
+    /// plain (unencrypted) event, which no device verification can block, and as before as an encrypted one, best
+    /// effort. See PsstPTTFloorDelivery.
     private func send(_ event: PsstPTTFloorEvent) {
         let previous = sendChain
         let room = pttRoom as? PsstRoomStateAccess
+        let session = PsstPTTService.serverSession(userID: userSession.clientProxy.userID)
+        let pttRoomID = pttRoomID
         sendChain = Task {
             await previous?.value
-            guard let room else {
-                takeFailed(event, errorText: "PTT room not available")
-                return
+            let plain = Task {
+                let errorText = await Self.sendPlain(event, roomID: pttRoomID, session: session)
+                delivered(event, channel: .plain, errorText: errorText)
             }
-            if case .failure(let error) = await room.psstSendMessageEvent(eventType: PsstPTTEventType.floor, contentJSON: event.json) {
-                MXLog.error("PSST PTT: sending the floor event failed: \(error)")
-                takeFailed(event, errorText: Self.errorText(error))
+            var encryptedError: String?
+            if let room {
+                if case .failure(let error) = await room.psstSendMessageEvent(eventType: PsstPTTEventType.floor, contentJSON: event.json) {
+                    encryptedError = Self.errorText(error)
+                }
+            } else {
+                encryptedError = "PTT room not available"
+            }
+            delivered(event, channel: .encrypted, errorText: encryptedError)
+            await plain.value
+        }
+    }
+
+    /// `PUT /send` of the floor event as is (unencrypted); nil when it went out, else why not. One retry after a 429.
+    private static func sendPlain(_ event: PsstPTTFloorEvent, roomID: String, session: PsstPTTServerSession?) async -> String? {
+        guard let session else { return "no server session" }
+        let transactionID = "psst-ptt-\(UUID().uuidString)"
+        guard let request = PsstPTTServerRequests.sendEvent(session, roomID: roomID, eventType: PsstPTTEventType.floor,
+                                                            transactionID: transactionID, contentJSON: event.json) else {
+            return "bad request"
+        }
+        for attempt in 0..<2 {
+            do {
+                let (data, response) = try await URLSession.shared.data(for: request)
+                let http = response as? HTTPURLResponse
+                let status = http?.statusCode ?? 0
+                if status == 200 {
+                    return nil
+                }
+                if status == 429, attempt == 0 {
+                    let delay = PsstPTTServerRequests.retryAfter(data: data, retryAfterHeader: http?.value(forHTTPHeaderField: "Retry-After"))
+                    try? await Task.sleep(for: .seconds(delay))
+                    continue // the same transaction ID: the server sends it once
+                }
+                return "HTTP \(status) \(String(decoding: data.prefix(200), as: UTF8.self))"
+            } catch {
+                return error.localizedDescription
+            }
+        }
+        return "rate limited"
+    }
+
+    /// One copy of a floor event went out or failed.
+    private func delivered(_ event: PsstPTTFloorEvent, channel: PsstPTTFloorDelivery.Channel, errorText: String?) {
+        if let errorText {
+            MXLog.warning("PSST PTT: the \(channel.rawValue) copy of the floor \(event.action.rawValue) failed: \(errorText)")
+        } else if channel == .encrypted, sawUnsignedDeviceError {
+            // Encrypted messages go out again: the unverified devices are gone (or verified).
+            sawUnsignedDeviceError = false
+            unsignedErrorDeviceIDs = []
+            hasUnsignedDevices = auditFoundUnsignedDevices
+        }
+        for effect in floorDelivery.record(event, channel: channel, errorText: errorText) {
+            switch effect {
+            case .wake:
+                // Once the take went out, so the woken devices find it when they sync.
+                PsstPTTService.shared.wake(roomID: pttRoomID)
+            case .takeFailed(_, let text):
+                takeFailed(event, errorText: text)
+            case .ownUnsignedDevices(let text):
+                ownUnsignedDevicesReported(text)
             }
         }
     }
 
     /// PSST (R-2701-UX QA, Q4): a take that didn't go out is never silent — nobody hears this device, so the
-    /// transmission stops at once and the bar / walkie room screen show why (e.g. an unsigned own device).
+    /// transmission stops at once and the bar / walkie room screen show why. PSST (R-2701-IOS B): only when neither
+    /// copy went out; the reason shown is the plain copy's.
     private func takeFailed(_ event: PsstPTTFloorEvent, errorText: String) {
         guard event.action == .take, !isStopped else { return }
-        sendFailure = PsstPTTSendFailure(errorText: errorText, ownUserID: userSession.clientProxy.userID)
+        sendFailure = floorDelivery.sendFailure(takeFailedText: errorText)
         apply(floorControl.takeFailed(seq: event.seq, now: .now))
+    }
+
+    // MARK: PSST (R-2701-IOS B): the own unverified devices
+
+    private func ownUnsignedDevicesReported(_ errorText: String) {
+        unsignedErrorDeviceIDs.formUnion(PsstPTTOwnDevices.unsignedDeviceIDs(inErrorText: errorText, ownUserID: userSession.clientProxy.userID))
+        sawUnsignedDeviceError = true
+        hasUnsignedDevices = true
+    }
+
+    /// Looks for own devices that would block encrypted messages (at connect; again from the device list).
+    func auditOwnDevices() async {
+        let result = await PsstPTTOwnDevicesLoader.load(clientProxy: userSession.clientProxy, errorDeviceIDs: unsignedErrorDeviceIDs)
+        ownDevicesAudited(result)
+    }
+
+    func ownDevicesAudited(_ result: PsstPTTOwnDevicesLoader.Result) {
+        guard !isStopped, result.isLoaded else { return }
+        auditFoundUnsignedDevices = !result.blocking.isEmpty
+        hasUnsignedDevices = sawUnsignedDeviceError || auditFoundUnsignedDevices
+    }
+
+    // MARK: PSST (R-2701-IOS A): audio
+
+    /// The PushToTalk framework activated / deactivated the audio session.
+    func audioSessionChanged(activated: Bool) {
+        nativeDiagnostics.noteAudioSession(activated: activated, at: .now)
+        guard activated, !isStopped else { return }
+        let audioSession = AVAudioSession.sharedInstance()
+        let outputs = audioSession.currentRoute.outputs.map(\.portType.rawValue)
+        if PsstPTTAudioRoute.shouldUseSpeaker(outputPortTypes: outputs) {
+            do {
+                try audioSession.overrideOutputAudioPort(.speaker)
+                nativeDiagnostics.speakerOverrides += 1
+                MXLog.info("PSST PTT: the walkie-talkie played on the earpiece, switched to the loudspeaker")
+            } catch {
+                MXLog.warning("PSST PTT: could not switch to the loudspeaker: \(error.localizedDescription)")
+            }
+        }
+        ensureMicrophoneCapture()
+        callSession?.resumeAudio()
+    }
+
+    private func ensureMicrophoneCapture() {
+        guard isMicrophoneOn, callSession?.ensureMicrophoneCaptureActive() == true else { return }
+        nativeDiagnostics.captureReactivations += 1
+        MXLog.warning("PSST PTT: WebKit had muted the microphone capture while transmitting; set it back to active")
+    }
+
+    /// Every second while connected: keeps the capture on during a transmission and notes the loudest levels.
+    private func startMonitor() {
+        monitorTask?.cancel()
+        monitorTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, !isStopped else { return }
+                ensureMicrophoneCapture()
+                if let level = callSession?.stats?.outboundLevel, transmissionWindow != nil {
+                    transmissionWindow?.maxLevel = max(transmissionWindow?.maxLevel ?? 0, level)
+                }
+                if let level = callSession?.stats?.inboundLevel, receptionWindow != nil {
+                    receptionWindow?.maxLevel = max(receptionWindow?.maxLevel ?? 0, level)
+                }
+            }
+        }
+    }
+
+    /// The floor turned the microphone on / off: PSST (R-2701-IOS D) the recording follows it.
+    private func microphoneChanged(_ isEnabled: Bool) {
+        let wasOn = isMicrophoneOn
+        isMicrophoneOn = isEnabled
+        if isEnabled, !wasOn {
+            callSession?.setMicrophoneEnabled(true)
+            transmissionWindow = TalkWindow(start: callSession?.stats)
+            if parentIsEncrypted, let callSession {
+                recordingID += 1
+                recordingStarts[recordingID] = .now
+                callSession.startRecording(id: recordingID)
+            }
+        } else if !isEnabled, wasOn {
+            // The recorder stops first, so it ends with the last word, not with the muted track.
+            if recordingStarts[recordingID] != nil {
+                callSession?.stopRecording(id: recordingID)
+            }
+            callSession?.setMicrophoneEnabled(false)
+            if let transmissionWindow {
+                MXLog.info(PsstPTTTransmissionSummary.line(sending: true, start: transmissionWindow.start, end: callSession?.stats,
+                                                           maxLevel: transmissionWindow.maxLevel))
+            }
+            transmissionWindow = nil
+        } else {
+            callSession?.setMicrophoneEnabled(isEnabled)
+        }
+    }
+
+    // MARK: PSST (R-2701-IOS D): the transmission as a voice message
+
+    private func recordingFinished(_ file: PsstWalkieRecording.PageFile) {
+        let started = recordingStarts.removeValue(forKey: file.id) ?? .now
+        guard file.error == nil, let data = file.data else {
+            nativeDiagnostics.lastRecordingError = file.error ?? "no data"
+            MXLog.warning("PSST PTT: the transmission was not recorded: \(file.error ?? "no data")")
+            return
+        }
+        guard PsstWalkieRecording.shouldSend(duration: file.duration) else {
+            nativeDiagnostics.recordingsDiscarded += 1
+            return
+        }
+        let baseName = PsstWalkieRecording.baseName(date: started, seq: file.id)
+        let fileExtension = file.fileExtension
+        let parentRoomID = parentRoomID
+        let clientProxy = userSession.clientProxy
+        Task { [weak self] in
+            let outcome = await PsstPTTRecordingSender.send(data: data, fileExtension: fileExtension, baseName: baseName,
+                                                            parentRoomID: parentRoomID, clientProxy: clientProxy)
+            guard let self else { return }
+            switch outcome {
+            case .sent:
+                nativeDiagnostics.recordingsSent += 1
+            case .discarded:
+                nativeDiagnostics.recordingsDiscarded += 1
+            case .failed(let reason):
+                nativeDiagnostics.lastRecordingError = reason
+                MXLog.error("PSST PTT: the transmission was not saved in the chat: \(reason)")
+            }
+        }
+    }
+
+    // MARK: PSST (R-2701-IOS A): diagnostics
+
+    func diagnosticsReport() -> PsstPTTDiagnosticsReport {
+        var native = nativeDiagnostics
+        switch AVAudioApplication.shared.recordPermission {
+        case .granted: native.microphonePermission = .granted
+        case .denied: native.microphonePermission = .denied
+        case .undetermined: native.microphonePermission = .undetermined
+        @unknown default: native.microphonePermission = .unknown
+        }
+        native.webCaptureState = callSession?.microphoneCaptureStateText ?? "no session"
+        native.usesSystemChannel = usesSystemChannel
+        let route = AVAudioSession.sharedInstance().currentRoute
+        native.outputs = route.outputs.map(\.portType.rawValue)
+        native.inputs = route.inputs.map(\.portType.rawValue)
+        switch UIApplication.shared.applicationState {
+        case .active: native.appState = "active"
+        case .inactive: native.appState = "inactive"
+        case .background: native.appState = "background"
+        @unknown default: native.appState = "unknown"
+        }
+        native.connection = String(describing: connection)
+        native.floor = String(describing: floorStatus)
+        native.plainSent = floorDelivery.plainSent
+        native.plainFailed = floorDelivery.plainFailed
+        native.encryptedSent = floorDelivery.encryptedSent
+        native.encryptedFailed = floorDelivery.encryptedFailed
+        native.lastFloorError = floorDelivery.lastError
+        return PsstPTTDiagnosticsReport(native: native, current: callSession?.stats, previous: callSession?.previousStats, now: .now)
     }
 
     /// The SDK error's message and debug details (VerifiedUserHasUnsignedDevice lists the users there).
@@ -649,6 +909,7 @@ final class PsstPTTWalkieTalkie: ObservableObject {
     /// Display names for the floor and for wake pushes answered without the session (custom contact names first).
     private func cacheNames() async {
         guard case .joined(let parent) = await userSession.clientProxy.roomForIdentifier(parentRoomID) else { return }
+        parentIsEncrypted = parent.infoPublisher.value.isEncrypted
         if parent.membersPublisher.value.isEmpty {
             await parent.updateMembers()
         }
@@ -739,6 +1000,7 @@ final class PsstPTTRoomBar: ObservableObject {
         model.onPressBegan = { PsstPTTService.shared.active?.pressBegan() }
         model.onPressEnded = { PsstPTTService.shared.active?.pressEnded() }
         model.onDismissSendFailure = { PsstPTTService.shared.active?.dismissSendFailure() }
+        model.onShowUnsignedDevices = { PsstPTTSheets.showUnsignedDevices() }
         self.model = model
         bind(PsstPTTService.shared.active)
         Task { await loadParticipantCount(pttRoomID: pttRoomID) }
@@ -753,8 +1015,10 @@ final class PsstPTTRoomBar: ObservableObject {
             model.floor = .idle
             model.speakerName = nil
             model.sendFailure = nil
+            model.hasUnsignedDevices = false
             return
         }
+        active.$hasUnsignedDevices.sink { [weak model] in model?.hasUnsignedDevices = $0 }.store(in: &activeCancellables)
         active.$connection.sink { [weak model] in model?.connection = $0 }.store(in: &activeCancellables)
         active.$floorStatus.sink { [weak model] in model?.floor = $0 }.store(in: &activeCancellables)
         active.$speakerName.sink { [weak model] in model?.speakerName = $0 }.store(in: &activeCancellables)

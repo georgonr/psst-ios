@@ -19,8 +19,11 @@ public final class PsstPTTBarModel: ObservableObject {
     @Published public var connectedCount = 0
     /// PSST (R-2701-UX QA, Q4): a take that could not be sent (an alert until dismissed).
     @Published public var sendFailure: PsstPTTSendFailure?
+    /// PSST (R-2701-IOS B): the own account has unverified devices (a small notice; the walkie-talkie works).
+    @Published public var hasUnsignedDevices = false
 
     public var onConnect: (() -> Void)?
+    public var onShowUnsignedDevices: (() -> Void)?
     public var onDisconnect: (() -> Void)?
     public var onPressBegan: (() -> Void)?
     public var onPressEnded: (() -> Void)?
@@ -89,6 +92,9 @@ public struct PsstPTTBar: View {
             }
             if model.connection == .connected {
                 talkButton
+                if model.hasUnsignedDevices {
+                    PsstPTTUnsignedNotice { model.onShowUnsignedDevices?() }
+                }
             }
         }
         .padding(.horizontal, 16)

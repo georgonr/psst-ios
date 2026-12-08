@@ -17,14 +17,14 @@
 
 /* Nastavenia skupiny / kanála (správcovia) */
 "ptt_settings_toggle" = "Vysielačka";
-"ptt_settings_footer" = "Členovia sa k vysielačke pripoja jedným ťuknutím a hovoria, kým držia tlačidlo. Zvuk je šifrovaný a nenahráva sa.";
+"ptt_settings_footer" = "Členovia sa k vysielačke pripoja jedným ťuknutím a hovoria, kým držia tlačidlo. Každé vysielanie sa uloží do rozhovoru ako šifrovaná hlasová správa; server vidí len metadáta.";
 "ptt_settings_enable_failed" = "Vysielačku sa nepodarilo zapnúť.";
 "ptt_settings_disable_failed" = "Vysielačku sa nepodarilo vypnúť.";
 
 /* PSST (R-2701-UX): vysielačka ako samostatná funkcia (záložka, zoznam, vytvorenie, obrazovka vysielačky) */
 "ptt_settings_section" = "Hlas a video";
 "walkie_new" = "+ Nová vysielačka";
-"walkie_empty" = "Vysielačka je hlasový kanál ako vysielačka: podržte tlačidlo a hovorte, ostatní vás hneď počujú. Zvuk je šifrovaný end-to-end a nenahráva sa.";
+"walkie_empty" = "Vysielačka je hlasový kanál ako vysielačka: podržte tlačidlo a hovorte, ostatní vás hneď počujú. Každé vysielanie sa uloží do rozhovoru ako šifrovaná hlasová správa; server vidí len metadáta.";
 "walkie_more_help" = "Viac v pomocníkovi";
 "walkie_speaking" = "Hovorí %1$@";
 "walkie_connected_names" = "Pripojení: %1$@";
@@ -69,3 +69,29 @@
 "ptt_send_failed_own_unsigned_device" = "Vysielanie zlyhalo: tvoj účet má neoverené zariadenie. Over ho alebo ho odhlás v nastaveniach účtu (Spravovať účet a zariadenia). Prípadne pošli v rozhovore správu a zvoľ „Odoslať správu aj tak“: potom bude fungovať aj vysielačka.";
 "ptt_send_failed_member_unsigned_device" = "Vysielanie zlyhalo: overený člen tejto vysielačky má neoverené zariadenie. Pošli v rozhovore správu a zvoľ „Odoslať správu aj tak“ alebo ho požiadaj, aby si zariadenie overil.";
 "ptt_send_failed" = "Vysielanie zlyhalo. Skontroluj pripojenie a skús to znova.";
+
+// PSST (R-2701-IOS B): neoverené zariadenia vlastného účtu; (A) diagnostika.
+"ptt_unsigned_notice" = "Tvoj účet má neoverené zariadenie. Vysielačka funguje, ale over ho alebo odhlás.";
+"ptt_unsigned_title" = "Neoverené zariadenia";
+"ptt_unsigned_header" = "Neoverené zariadenia tvojho účtu";
+"ptt_unsigned_footer" = "Kým ich neoveríš alebo neodhlásiš, tvoje šifrované správy sa nedajú odoslať. Vysielačka funguje aj tak.";
+"ptt_unsigned_none" = "Žiadne neoverené zariadenie sa nenašlo.";
+"ptt_unsigned_other_devices" = "Ostatné zariadenia";
+"ptt_unsigned_load_failed" = "Zoznam zariadení sa nepodarilo načítať.";
+"ptt_device_id" = "ID: %1$@";
+"ptt_device_last_seen" = "Naposledy: %1$@";
+"ptt_device_verify" = "Overiť";
+"ptt_device_sign_out" = "Odhlásiť";
+"ptt_device_sign_out_failed" = "Stránku na odhlásenie sa nepodarilo otvoriť.";
+"ptt_device_this" = "Toto zariadenie";
+"ptt_device_verified" = "Overené";
+"ptt_device_unverified" = "Neoverené";
+"ptt_device_no_encryption" = "Bez šifrovania";
+"ptt_device_unknown" = "Neznáme";
+"ptt_verify_title" = "Overiť „%1$@“";
+"ptt_verify_steps" = "1. Na zariadení „%1$@“ otvor {app} a zvoľ Overiť toto zariadenie.\n2. Na tomto telefóne žiadosť prijmi a porovnaj emoji (alebo tam zadaj kľúč na obnovenie).\nAk ho už nepoužívaš, radšej ho odhlás.";
+"ptt_done" = "Hotovo";
+"ptt_diagnostics" = "Diagnostika";
+"ptt_diagnostics_copy" = "Kopírovať";
+"ptt_diagnostics_copied" = "Skopírované";
+"walkie_recording_label" = "Nahrávka z vysielačky";

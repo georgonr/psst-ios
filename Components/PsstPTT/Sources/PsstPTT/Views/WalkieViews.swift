@@ -487,8 +487,13 @@ public final class PsstWalkieRoomModel: ObservableObject {
     @Published public var isAdmin = false
     /// PSST (R-2701-UX QA, Q4): a take that could not be sent (an alert until dismissed).
     @Published public var sendFailure: PsstPTTSendFailure?
+    /// PSST (R-2701-IOS B): the own account has unverified devices — the walkie-talkie works, a small notice says so.
+    @Published public var hasUnsignedDevices = false
 
     public var onSwitch: ((String) -> Void)?
+    public var onShowUnsignedDevices: (() -> Void)?
+    /// PSST (R-2701-IOS A): the hidden „Diagnostika“ (long press on the state line, or the small ⓘ).
+    public var onShowDiagnostics: (() -> Void)?
     public var onChat: (() -> Void)?
     public var onConnect: (() -> Void)?
     public var onDisconnect: (() -> Void)?
@@ -542,6 +547,10 @@ public struct PsstWalkieRoomView: View {
         ScrollView {
             VStack(spacing: 24) {
                 stateLine
+                if model.hasUnsignedDevices {
+                    PsstPTTUnsignedNotice { model.onShowUnsignedDevices?() }
+                        .frame(maxWidth: 480)
+                }
                 switch model.setup {
                 case .finishing:
                     ProgressView(pttTr("walkie_finishing_setup"))
@@ -560,6 +569,14 @@ public struct PsstWalkieRoomView: View {
                 if model.connection == .connected || model.connection == .connecting {
                     Button(pttTr("ptt_disconnect"), role: .destructive) { model.onDisconnect?() }
                         .buttonStyle(.bordered)
+                    Button {
+                        model.onShowDiagnostics?()
+                    } label: {
+                        Image(systemName: "info.circle")
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(pttTr("ptt_diagnostics"))
                 }
                 if model.isAdmin {
                     Button(pttTr("walkie_settings_link")) { model.onSettings?() }
@@ -618,6 +635,7 @@ public struct PsstWalkieRoomView: View {
             .foregroundStyle(line.style == .strong ? Color.red : line.style == .accent ? Color.accentColor : Color.secondary)
             .multilineTextAlignment(.center)
             .accessibilityAddTraits(.updatesFrequently)
+            .onLongPressGesture { model.onShowDiagnostics?() }
     }
 
     private var connectButton: some View {

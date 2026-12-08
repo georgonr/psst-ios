@@ -17,14 +17,14 @@
 
 /* Group / channel settings (admins) */
 "ptt_settings_toggle" = "Walkie-talkie";
-"ptt_settings_footer" = "Members join the walkie-talkie with one tap and talk while they hold the button. Audio is end-to-end encrypted and never recorded.";
+"ptt_settings_footer" = "Members join the walkie-talkie with one tap and talk while they hold the button. Every transmission is saved to the chat as an encrypted voice message; the server sees only metadata.";
 "ptt_settings_enable_failed" = "Couldn't turn the walkie-talkie on.";
 "ptt_settings_disable_failed" = "Couldn't turn the walkie-talkie off.";
 
 /* PSST (R-2701-UX): the walkie-talkie as its own feature (tab, list, creation, walkie-talkie screen) */
 "ptt_settings_section" = "Voice and video";
 "walkie_new" = "+ New walkie-talkie";
-"walkie_empty" = "A walkie-talkie is a voice channel: hold the button and talk, the others hear you right away. Audio is end-to-end encrypted and never recorded.";
+"walkie_empty" = "A walkie-talkie is a voice channel: hold the button and talk, the others hear you right away. Every transmission is saved to the chat as an encrypted voice message; the server sees only metadata.";
 "walkie_more_help" = "More in Help";
 "walkie_speaking" = "%1$@ is talking";
 "walkie_connected_names" = "Connected: %1$@";
@@ -69,3 +69,29 @@
 "ptt_send_failed_own_unsigned_device" = "Transmission failed: your account has an unverified device. Verify it or sign it out in your account settings (Manage account & devices). Or send a message in the chat and choose “Send message anyway”: after that the walkie-talkie works too.";
 "ptt_send_failed_member_unsigned_device" = "Transmission failed: a verified member of this walkie-talkie has an unverified device. Send a message in the chat and choose “Send message anyway”, or ask them to verify the device.";
 "ptt_send_failed" = "Transmission failed. Check your connection and try again.";
+
+// PSST (R-2701-IOS B): the own account's unverified devices; (A) diagnostics.
+"ptt_unsigned_notice" = "Your account has an unverified device. The walkie-talkie works, but verify it or sign it out.";
+"ptt_unsigned_title" = "Unverified devices";
+"ptt_unsigned_header" = "Unverified devices of your account";
+"ptt_unsigned_footer" = "Until you verify them or sign them out, your encrypted messages can’t be sent. The walkie-talkie works anyway.";
+"ptt_unsigned_none" = "No unverified device found.";
+"ptt_unsigned_other_devices" = "Other devices";
+"ptt_unsigned_load_failed" = "Couldn’t load the device list.";
+"ptt_device_id" = "ID: %1$@";
+"ptt_device_last_seen" = "Last seen: %1$@";
+"ptt_device_verify" = "Verify";
+"ptt_device_sign_out" = "Sign out";
+"ptt_device_sign_out_failed" = "Couldn’t open the sign-out page.";
+"ptt_device_this" = "This device";
+"ptt_device_verified" = "Verified";
+"ptt_device_unverified" = "Unverified";
+"ptt_device_no_encryption" = "No encryption";
+"ptt_device_unknown" = "Unknown";
+"ptt_verify_title" = "Verify “%1$@”";
+"ptt_verify_steps" = "1. On “%1$@”, open {app} and choose Verify this device.\n2. On this phone, accept the request and compare the emoji (or enter your recovery key there).\nIf you no longer use it, sign it out instead.";
+"ptt_done" = "Done";
+"ptt_diagnostics" = "Diagnostics";
+"ptt_diagnostics_copy" = "Copy";
+"ptt_diagnostics_copied" = "Copied";
+"walkie_recording_label" = "Walkie-talkie recording";
