@@ -795,11 +795,13 @@ final class PsstPTTWalkieTalkie: ObservableObject {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self, !isStopped else { return }
                 ensureMicrophoneCapture()
-                if let level = callSession?.stats?.outboundLevel, transmissionWindow != nil {
-                    transmissionWindow?.maxLevel = max(transmissionWindow?.maxLevel ?? 0, level)
+                if let level = callSession?.stats?.outboundLevel, var window = transmissionWindow {
+                    window.maxLevel = max(window.maxLevel, level)
+                    transmissionWindow = window
                 }
-                if let level = callSession?.stats?.inboundLevel, receptionWindow != nil {
-                    receptionWindow?.maxLevel = max(receptionWindow?.maxLevel ?? 0, level)
+                if let level = callSession?.stats?.inboundLevel, var window = receptionWindow {
+                    window.maxLevel = max(window.maxLevel, level)
+                    receptionWindow = window
                 }
             }
         }
