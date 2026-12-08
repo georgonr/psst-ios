@@ -26,6 +26,12 @@ public final class PsstFoldersModel: ObservableObject {
     /// Whether a room is a channel (has `eu.macet.psst.channel` state); nil when it couldn't be determined.
     public var channelLookup: ((String) async -> Bool?)?
 
+    /// PSST (R-2701-IOS C): the „Kanály“ tab lists every channel, so channels are detected even without a folder that
+    /// uses the channel rule (each room is still looked up once per app run, see ``PsstChannelCache``).
+    public var detectsAllChannels = false {
+        didSet { if detectsAllChannels, !oldValue { checkChannelsIfNeeded() } }
+    }
+
     public var savedRoomID: String? {
         didSet { if oldValue != savedRoomID { reclassify() } }
     }
@@ -172,7 +178,7 @@ public final class PsstFoldersModel: ObservableObject {
 
     private func checkChannelsIfNeeded() {
         guard channelCheckTask == nil, let channelLookup,
-              folderSet.folders.contains(where: \.usesChannelRule) else { return }
+              detectsAllChannels || folderSet.folders.contains(where: \.usesChannelRule) else { return }
         let candidates = rawChats.filter { $0.kind == .group && $0.id != savedRoomID && !channelCache.wasChecked($0.id) }.map(\.id)
         guard !candidates.isEmpty else { return }
 

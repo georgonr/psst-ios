@@ -64,3 +64,20 @@
 "org_nf_blocked" = "Not allowed in this chat.";
 "org_nf_state_on" = "%1$@ turned off forwarding and saving of messages";
 "org_nf_state_off" = "%1$@ allowed forwarding and saving of messages";
+
+/* R-2701-IOS C: bottom bar, „+“ and the Channels tab */
+"home_tab_chats" = "Chats";
+"home_tab_channels" = "Channels";
+"home_tab_walkie" = "Walkie-talkie";
+"home_tab_lora" = "LoRa";
+"home_add" = "Add";
+"home_add_chat" = "New chat";
+"home_add_group" = "New group";
+"home_add_channel" = "New channel";
+"home_add_community" = "New community";
+"home_add_walkie" = "New walkie-talkie";
+"channels_tab_communities" = "Communities";
+"channels_tab_channels" = "Channels";
+"channels_tab_channels_footer" = "A community's channels are inside the community.";
+"channels_tab_empty" = "You are not in any channel or community yet.";
+"channels_tab_unread" = "Unread";

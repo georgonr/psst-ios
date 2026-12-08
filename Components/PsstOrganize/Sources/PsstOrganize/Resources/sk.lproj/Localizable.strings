@@ -64,3 +64,20 @@
 "org_nf_blocked" = "V tomto rozhovore to nie je povolené.";
 "org_nf_state_on" = "%1$@ zakázal(a) preposielanie a ukladanie správ";
 "org_nf_state_off" = "%1$@ povolil(a) preposielanie a ukladanie správ";
+
+/* R-2701-IOS C: spodná lišta, „+“ a karta Kanály */
+"home_tab_chats" = "Rozhovory";
+"home_tab_channels" = "Kanály";
+"home_tab_walkie" = "Vysielačka";
+"home_tab_lora" = "LoRa";
+"home_add" = "Pridať";
+"home_add_chat" = "Nový rozhovor";
+"home_add_group" = "Nová skupina";
+"home_add_channel" = "Nový kanál";
+"home_add_community" = "Nová komunita";
+"home_add_walkie" = "Nová vysielačka";
+"channels_tab_communities" = "Komunity";
+"channels_tab_channels" = "Kanály";
+"channels_tab_channels_footer" = "Kanály komunít nájdete v komunite.";
+"channels_tab_empty" = "Zatiaľ nie ste v žiadnom kanáli ani komunite.";
+"channels_tab_unread" = "Neprečítané";
