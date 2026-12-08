@@ -543,6 +543,31 @@ final class TimelineProxy: TimelineProxyProtocol {
         return .success(())
     }
 
+    /// PSST (R-2701-IOS D): a walkie-talkie transmission saved in the chat — the normal voice message path (encrypted
+    /// in an encrypted room, sent through the send queue, so a refused send shows the usual failed message), with
+    /// extra top-level content keys marking it.
+    func psstSendVoiceMessage(url: URL,
+                              audioInfo: AudioInfo,
+                              waveform: [Float],
+                              extraContentJSON: String) async -> Result<Void, TimelineProxyError> {
+        MXLog.info("PSST PTT: sending a walkie-talkie recording")
+        do {
+            let handle = try timeline.sendVoiceMessage(params: .init(source: .file(filename: url.path(percentEncoded: false)),
+                                                                     caption: nil,
+                                                                     formattedCaption: nil,
+                                                                     mentions: nil,
+                                                                     inReplyTo: nil,
+                                                                     extraContentJson: extraContentJSON),
+                                                       audioInfo: audioInfo,
+                                                       waveform: waveform)
+            try await handle.join()
+        } catch {
+            MXLog.error("PSST PTT: failed sending a walkie-talkie recording: \(error)")
+            return .failure(.sdkError(error))
+        }
+        return .success(())
+    }
+
     func sendReadReceipt(for eventID: String, type: ReceiptType) async -> Result<Void, TimelineProxyError> {
         MXLog.info("Sending read receipt for eventID: \(eventID)")
         

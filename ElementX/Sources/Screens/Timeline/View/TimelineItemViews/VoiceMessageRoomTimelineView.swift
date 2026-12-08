@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import PsstPTT
 import SwiftUI
 
 struct VoiceMessageRoomTimelineView: View {
@@ -15,9 +16,18 @@ struct VoiceMessageRoomTimelineView: View {
     
     var body: some View {
         TimelineStyler(timelineItem: timelineItem) {
-            VoiceMessageRoomTimelineContent(timelineItem: timelineItem,
-                                            playerState: playerState)
-                .frame(maxWidth: 400)
+            // PSST (R-2701-IOS D): a walkie-talkie transmission saved in the chat carries a small walkie-talkie icon.
+            HStack(spacing: 8) {
+                if PsstWalkieRecording.isWalkieRecording(filename: timelineItem.content.filename) {
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(PsstWalkieRecording.accessibilityLabel)
+                }
+                VoiceMessageRoomTimelineContent(timelineItem: timelineItem,
+                                                playerState: playerState)
+            }
+            .frame(maxWidth: 400)
         }
     }
 }
