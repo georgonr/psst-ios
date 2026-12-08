@@ -7,6 +7,7 @@
 //
 
 import Combine
+import PsstCallDiagnostics
 import SwiftUI
 
 enum AppDelegateCallback {
@@ -27,7 +28,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         NSTextAttachment.registerViewProviderClass(PillAttachmentViewProvider.self, forFileType: InfoPlistReader.main.pillsUTType)
+        // PSST (R-2701-IOS F): „Diagnostika hovorov“ — was the app started in the background (e.g. for a call)? Written on
+        // a utility queue. The call manager's PushKit registry already exists here (AppCoordinator, Application.init).
+        PsstCallDiag.record(.app, .appLaunch, [CallDiagnosticsKey.appState: Self.psstDescribe(application.applicationState),
+                                               CallDiagnosticsKey.launchReasons: launchOptions.map { $0.keys.map(\.rawValue).sorted().joined(separator: ",") } ?? "none",
+                                               CallDiagnosticsKey.build: "\(InfoPlistReader.main.bundleShortVersionString) (\(InfoPlistReader.main.bundleVersion))"])
         // PSST (R-2701 F): Apple wants the push-to-talk channel manager at launch (restored channels, wake pushes).
+        // Creating it is asynchronous and never blocks the launch.
         PsstPTTService.shared.startSystemChannel()
         return true
     }
@@ -42,5 +49,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         orientationLock
+    }
+    
+    /// PSST (R-2701-IOS F)
+    private static func psstDescribe(_ state: UIApplication.State) -> String {
+        switch state {
+        case .active: "active"
+        case .inactive: "inactive"
+        case .background: "background"
+        @unknown default: "unknown"
+        }
     }
 }

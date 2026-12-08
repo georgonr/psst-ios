@@ -8,6 +8,7 @@
 
 import CallKit
 import MatrixRustSDK
+import PsstCallDiagnostics
 import Synchronization
 import UserNotifications
 
@@ -79,6 +80,7 @@ nonisolated class NotificationHandler {
         // Called just before the extension will be terminated by the system.
         // Use this as an opportunity to deliver your "best attempt" at modified content
         MXLog.info("\(tag) Extension time will expire")
+        PsstCallDiag.record(.nse, .nseTimeExpired, synchronously: true) // PSST (R-2701-IOS F)
         deliverNotification()
     }
     
@@ -122,8 +124,11 @@ nonisolated class NotificationHandler {
         case .messageLike(let messageContent):
             switch messageContent {
             case .poll,
-                 .roomEncrypted,
                  .sticker:
+                return .shouldDisplay
+            case .roomEncrypted:
+                // PSST (R-2701-IOS F): an event the NSE can't decrypt is shown plainly — a call invitation may hide here.
+                PsstCallDiag.record(.nse, .nseUndecrypted, roomID: itemProxy.roomID, [CallDiagnosticsKey.eventID: event.eventId()], synchronously: true)
                 return .shouldDisplay
             case .roomMessage(let messageType, _):
                 switch messageType {
@@ -204,14 +209,24 @@ nonisolated class NotificationHandler {
         // - the main app picks this up in `PKPushRegistry.didReceiveIncomingPushWith` and
         // `CXProvider.reportNewIncomingCall` to show the system UI and handle actions on it.
         // N.B. this flow works properly only when background processing capabilities are enabled
-        guard notificationType == .ring else {
-            MXLog.info("Non-ringing call notification, handling as push notification")
-            return .shouldDisplay
-        }
+        // PSST (R-2701-IOS F): every verdict is recorded in „Diagnostika hovorov“ (PsstCallDiagnostics), so a plain
+        // notification instead of the CallKit screen always says why. The rules are Element X's, unchanged
+        // (CallRingDecision.verdict).
+        var diagnostics = [CallDiagnosticsKey.notificationType: "\(notificationType)",
+                           CallDiagnosticsKey.callIntent: callIntent.map { "\($0)" } ?? "none",
+                           CallDiagnosticsKey.rtcNotificationID: rtcNotifyEventID]
+        let isRing = notificationType == .ring
+        var roomKnown = false
+        var hasActiveRoomCall = false
+        let eventDate = Date(timeIntervalSince1970: TimeInterval(timestamp / 1000))
+        diagnostics[CallDiagnosticsKey.ageSeconds] = String(format: "%.1f", -eventDate.timeIntervalSinceNow)
         
         // Check to see if a call is still ongoing
-        if let room = userSession.roomForIdentifier(roomID) { // Try to get call details from the room info
-            if !room.hasActiveRoomCall() { // If I don't have an active call wait a bit and make sure
+        if isRing, let room = userSession.roomForIdentifier(roomID) { // Try to get call details from the room info
+            roomKnown = true
+            hasActiveRoomCall = room.hasActiveRoomCall()
+            if !hasActiveRoomCall { // If I don't have an active call wait a bit and make sure
+                let waitStart = Date()
                 // Local `Mutex` holder for the SDK subscription token — keeps it alive across the
                 // await without needing `[weak self]`, which would force this class to be `Sendable`.
                 let observationToken = Mutex<TaskHandle?>(nil)
@@ -234,18 +249,29 @@ nonisolated class NotificationHandler {
                 // Release the SDK subscription explicitly once we no longer need updates.
                 observationToken.withLock { $0 = nil }
                 
-                guard room.hasActiveRoomCall() else {
-                    MXLog.info("The room no longer has an ongoing call, handling as push notification")
-                    return .shouldDisplay
-                }
+                hasActiveRoomCall = room.hasActiveRoomCall()
+                diagnostics[CallDiagnosticsKey.waitedSeconds] = String(format: "%.1f", Date().timeIntervalSince(waitStart))
             }
-        } else { // Otherwise fallback to the old timeout mechanism
-            let timestamp = Date(timeIntervalSince1970: TimeInterval(timestamp / 1000))
-            
-            guard abs(timestamp.timeIntervalSinceNow) < ElementCallServiceNotificationDiscardDelta else {
-                MXLog.info("Call notification is too old, handling as push notification")
-                return .shouldDisplay
+        }
+        diagnostics[CallDiagnosticsKey.roomKnown] = String(roomKnown)
+        diagnostics[CallDiagnosticsKey.hasActiveRoomCall] = String(hasActiveRoomCall)
+        
+        switch CallRingDecision.verdict(isRing: isRing,
+                                        roomKnown: roomKnown,
+                                        hasActiveRoomCall: hasActiveRoomCall,
+                                        ageSeconds: eventDate.timeIntervalSinceNow,
+                                        maxAgeSeconds: ElementCallServiceNotificationDiscardDelta) {
+        case .notify(let outcome):
+            switch outcome {
+            case .notRing: MXLog.info("Non-ringing call notification, handling as push notification")
+            case .noActiveCall: MXLog.info("The room no longer has an ongoing call, handling as push notification")
+            default: MXLog.info("Call notification is too old, handling as push notification")
             }
+            diagnostics[CallDiagnosticsKey.outcome] = outcome.rawValue
+            PsstCallDiag.record(.nse, .nseCallDecision, roomID: roomID, diagnostics, synchronously: true)
+            return .shouldDisplay
+        case .report:
+            break
         }
         
         let expirationDate = Date(timeIntervalSince1970: TimeInterval(expirationTimestamp / 1000))
@@ -259,8 +285,13 @@ nonisolated class NotificationHandler {
         do {
             try await CXProvider.reportNewIncomingVoIPPushPayload(payload.dictionary)
             MXLog.info("Call notification delegated to CallKit")
+            diagnostics[CallDiagnosticsKey.outcome] = CallDiagnosticsNSEOutcome.reported.rawValue
+            PsstCallDiag.record(.nse, .nseCallDecision, roomID: roomID, diagnostics, synchronously: true)
         } catch {
             MXLog.error("Failed reporting voip call with error: \(error). Handling as push notification")
+            diagnostics[CallDiagnosticsKey.outcome] = CallDiagnosticsNSEOutcome.reportFailed.rawValue
+            diagnostics.merge(PsstCallDiag.details(for: error)) { $1 }
+            PsstCallDiag.record(.nse, .nseCallDecision, roomID: roomID, diagnostics, synchronously: true)
             return .shouldDisplay
         }
         

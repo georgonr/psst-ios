@@ -44,6 +44,7 @@ targets:
       - package: Version
       - package: SwiftSoup
       - package: PsstLinks # PSST (D111): psst.pro links in notification text (HTMLParsing)
+      - package: PsstCallDiagnostics # PSST (R-2701-IOS F): „Diagnostika hovorov“ (the NSE's call verdicts)
 
     info:
       path: Info.plist
@@ -97,6 +98,7 @@ targets:
     - path: ../../ElementX/Sources/Generated/Strings.swift
     - path: ../../ElementX/Sources/Other/PsstL10n.swift # PSST: psst strings table (Psst.strings)
     - path: ../../ElementX/Sources/Other/PsstPermalinks.swift # PSST (D111): psst links (used by HTMLParsing)
+    - path: ../../ElementX/Sources/Other/PsstCallDiagnosticsGlue.swift # PSST (R-2701-IOS F): the shared call diagnostics log
     - path: ../../ElementX/Sources/Other/Avatars.swift
     - path: ../../ElementX/Sources/Other/CurrentValuePublisher.swift
     - path: ../../ElementX/Sources/Other/ExpiringTaskRunner.swift

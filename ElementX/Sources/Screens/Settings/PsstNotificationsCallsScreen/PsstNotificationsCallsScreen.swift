@@ -466,6 +466,8 @@ final class PsstNotificationsCallsViewModel: ObservableObject {
 
 struct PsstNotificationsCallsScreen: View {
     @ObservedObject var viewModel: PsstNotificationsCallsViewModel
+    /// PSST (R-2701-IOS F): „Diagnostika hovorov“ (PsstCallDiagnosticsScreen).
+    @State private var showsCallDiagnostics = false
 
     var body: some View {
         Form {
@@ -527,6 +529,24 @@ struct PsstNotificationsCallsScreen: View {
                         .compoundListSectionFooter()
                         .accessibilityIdentifier("psst_nc-status")
                 }
+            }
+
+            // PSST (R-2701-IOS F): what happened to the recent incoming calls (copyable).
+            Section {
+                Button(PsstL10n.tr("psst_calldiag_title")) {
+                    showsCallDiagnostics = true
+                }
+                .accessibilityIdentifier("psst_nc-call_diagnostics")
+            }
+        }
+        .sheet(isPresented: $showsCallDiagnostics) {
+            NavigationStack {
+                PsstCallDiagnosticsScreen()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button(L10n.actionDone) { showsCallDiagnostics = false }
+                        }
+                    }
             }
         }
         .compoundList()

@@ -85,3 +85,14 @@
 "psst_sp_state_off" = "%1$@ turned off screen protection";
 "psst_sp_screenshot_notice" = "📸 %1$@ took a screenshot";
 "psst_sp_shield" = "This chat is protected.";
+
+/* PSST (R-2701-IOS F): call diagnostics (Settings → Notifications & calls) */
+"psst_calldiag_title" = "Call diagnostics";
+"psst_calldiag_intro" = "What happened to recent incoming calls: whether the phone rang through the system call screen or showed only a notification, and why. Copy the text and send it with your report.";
+"psst_calldiag_no_calls" = "No incoming call recorded yet.";
+"psst_calldiag_findings" = "Findings (newest first)";
+"psst_calldiag_state" = "Walkie-talkie now";
+"psst_calldiag_log" = "Log (newest first)";
+"psst_calldiag_copy" = "Copy as text";
+"psst_calldiag_copied" = "Copied";
+"psst_calldiag_clear" = "Clear the log";

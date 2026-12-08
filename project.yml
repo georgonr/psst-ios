@@ -88,6 +88,9 @@ packages:
   # PSST (D111): psst links (https://psst.pro/u/…, /r/…) — builder and parser, tested with `swift test`
   PsstLinks:
     path: Components/PsstLinks
+  # PSST (R-2701-IOS F): „Diagnostika hovorov“ — shared call diagnostics log and analysis (app + NSE, `swift test`)
+  PsstCallDiagnostics:
+    path: Components/PsstCallDiagnostics
   # PSST (L2c): psst lab — round video messages, voice message trimming, checklists
   PsstContent:
     path: Components/PsstContent

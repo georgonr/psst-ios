@@ -11,6 +11,7 @@ import CallKit
 import Combine
 import ElementCall
 import Foundation
+import PsstCallDiagnostics
 import PushKit
 import UIKit
 
@@ -397,24 +398,41 @@ final class ElementCallManager: NSObject, ElementCallManagerProtocol, PKPushRegi
     
     func pushRegistry(_ registry: PKPushRegistry, didUpdate pushCredentials: PKPushCredentials, for type: PKPushType) { }
     
+    // PSST (R-2701-IOS F): „Diagnostika hovorov“ — a lost VoIP registration shows up there.
+    func pushRegistry(_ registry: PKPushRegistry, didInvalidatePushTokenFor type: PKPushType) {
+        PsstCallDiag.record(.app, .appPushTokenInvalidated, ["type": type.rawValue])
+    }
+    
     func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) {
+        // PSST (R-2701-IOS F): every branch is recorded for „Diagnostika hovorov“, always after CallKit has been called, and
+        // on a utility queue (PsstCallDiag), so the diagnostics can never delay the report iOS waits for.
+        let pushReceivedAt = Date()
+        let appState = Self.psstApplicationStateDescription()
         guard let push = VoIPPushPayload(dictionary: payload.dictionaryPayload) else {
             MXLog.error("Something went wrong, the incoming voip call push is missing details: \(payload)")
             reportImmediatelyEndedCall(reason: .failed, completion: completion)
+            PsstCallDiag.record(.app, .appPushReceived, [CallDiagnosticsKey.branch: "invalidPayload", CallDiagnosticsKey.appState: appState])
             return
         }
         
         let callerInfo = (roomID: push.roomID, roomDisplayName: push.roomDisplayName)
+        var pushDetails = [CallDiagnosticsKey.rtcNotificationID: push.rtcNotificationID,
+                           CallDiagnosticsKey.appState: appState,
+                           "isVoiceCall": String(push.isVoiceCall)]
         
         guard ongoingCallID?.roomID != push.roomID else {
             MXLog.warning("Call already ongoing for room \(push.roomID), reporting the duplicate push as handled")
             reportImmediatelyEndedCall(reason: .answeredElsewhere, callerInfo: callerInfo, completion: completion)
+            pushDetails[CallDiagnosticsKey.branch] = "ongoingInRoom"
+            PsstCallDiag.record(.app, .appPushReceived, roomID: push.roomID, pushDetails)
             return
         }
         
         guard incomingCallID?.rtcNotificationID != push.rtcNotificationID else {
             MXLog.info("Already ringing for this call, reporting the duplicate push as handled")
             reportImmediatelyEndedCall(reason: .answeredElsewhere, callerInfo: callerInfo, completion: completion)
+            pushDetails[CallDiagnosticsKey.branch] = "duplicate"
+            PsstCallDiag.record(.app, .appPushReceived, roomID: push.roomID, pushDetails)
             return
         }
         
@@ -422,6 +440,9 @@ final class ElementCallManager: NSObject, ElementCallManagerProtocol, PKPushRegi
         guard !isBusy else {
             MXLog.info("Another call is ringing or ongoing, reporting the call for room \(push.roomID) as missed")
             reportImmediatelyEndedCall(reason: .unanswered, callerInfo: callerInfo, completion: completion)
+            pushDetails[CallDiagnosticsKey.branch] = "busy"
+            pushDetails["busyWith"] = "incoming=\(incomingCallID?.roomID ?? "-") ongoing=\(ongoingCallID?.roomID ?? "-")"
+            PsstCallDiag.record(.app, .appPushReceived, roomID: push.roomID, pushDetails)
             return
         }
         
@@ -434,6 +455,8 @@ final class ElementCallManager: NSObject, ElementCallManagerProtocol, PKPushRegi
             MXLog.warning("Call expired for room \(push.roomID), reporting it as missed")
             clearIncomingCallState()
             reportImmediatelyEndedCall(reason: .unanswered, callerInfo: callerInfo, completion: completion)
+            pushDetails[CallDiagnosticsKey.branch] = "expired"
+            PsstCallDiag.record(.app, .appPushReceived, roomID: push.roomID, pushDetails)
             return
         }
         
@@ -453,17 +476,35 @@ final class ElementCallManager: NSObject, ElementCallManagerProtocol, PKPushRegi
         // The push registry uses the main queue so the completion is main actor bound,
         // whereas CallKit invokes its completion on a background queue.
         let mainActorCompletion = { @MainActor @Sendable in completion() }
+        let roomID = push.roomID
+        let rtcNotificationID = push.rtcNotificationID
         callProvider.reportNewIncomingCall(with: callID.callKitID, update: update) { [weak self] error in
             if let error {
                 MXLog.error("Failed reporting new incoming call with error: \(error)")
             }
             
+            // PSST (R-2701-IOS F): CallKit's answer, for „Diagnostika hovorov“.
+            var reportDetails = [CallDiagnosticsKey.rtcNotificationID: rtcNotificationID,
+                                 CallDiagnosticsKey.elapsedMs: String(Int(Date().timeIntervalSince(pushReceivedAt) * 1000))]
+            if let error {
+                reportDetails.merge(PsstCallDiag.details(for: error)) { $1 }
+            }
+            PsstCallDiag.record(.app, .appReportResult, roomID: roomID, reportDetails)
+            
             Task { @MainActor in
                 self?.actionsSubject.send(.incomingCallReported)
                 
                 mainActorCompletion()
+                
+                // PSST (R-2701-IOS F): only once CallKit has the call: the walkie-talkie stops transmitting and leaves a
+                // stale push-to-talk channel (PsstPTTService), so it never competes with the ringing call.
+                if error == nil {
+                    NotificationCenter.default.post(name: .psstIncomingCallReported, object: nil, userInfo: ["roomID": roomID])
+                }
             }
         }
+        pushDetails[CallDiagnosticsKey.branch] = "ringing"
+        PsstCallDiag.record(.app, .appPushReceived, roomID: push.roomID, pushDetails)
         
         endUnansweredCallTask = Task { [weak self] in
             try? await self?.timeProvider.clock.sleep(for: ringDuration)
@@ -705,6 +746,16 @@ final class ElementCallManager: NSObject, ElementCallManagerProtocol, PKPushRegi
         self.ongoingCallID = nil
     }
     
+    /// PSST (R-2701-IOS F): the application state at the push, for „Diagnostika hovorov“.
+    private static func psstApplicationStateDescription() -> String {
+        switch UIApplication.shared.applicationState {
+        case .active: "active"
+        case .inactive: "inactive"
+        case .background: "background"
+        @unknown default: "unknown"
+        }
+    }
+    
     /// Every VoIP push must be reported to CallKit via `reportNewIncomingCall`, otherwise iOS
     /// terminates the app with `NSInternalInconsistencyException`. On early-return paths we report
     /// a call and immediately end it. `callerInfo` names the call after the room so the brief
@@ -813,4 +864,9 @@ private extension CXCallEndedReason {
             .failed
         }
     }
+}
+
+extension Notification.Name {
+    /// PSST (R-2701-IOS F): CallKit accepted an incoming call (userInfo `roomID`); the walkie-talkie stands down.
+    nonisolated static let psstIncomingCallReported = Notification.Name("PsstIncomingCallReported")
 }

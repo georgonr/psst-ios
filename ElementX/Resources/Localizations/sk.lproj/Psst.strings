@@ -85,3 +85,14 @@
 "psst_sp_state_off" = "%1$@ vypína ochranu obrazovky";
 "psst_sp_screenshot_notice" = "📸 %1$@ urobil(a) snímku obrazovky";
 "psst_sp_shield" = "Tento rozhovor je chránený.";
+
+/* PSST (R-2701-IOS F): diagnostika hovorov (Nastavenia → Upozornenia a hovory) */
+"psst_calldiag_title" = "Diagnostika hovorov";
+"psst_calldiag_intro" = "Čo sa stalo s nedávnymi prichádzajúcimi hovormi: či telefón zvonil cez systémovú obrazovku hovoru, alebo ukázal len upozornenie, a prečo. Skopírujte text a pošlite ho s hlásením.";
+"psst_calldiag_no_calls" = "Zatiaľ nie je zaznamenaný žiadny prichádzajúci hovor.";
+"psst_calldiag_findings" = "Zistenia (najnovšie prvé)";
+"psst_calldiag_state" = "Vysielačka teraz";
+"psst_calldiag_log" = "Záznam (najnovšie prvé)";
+"psst_calldiag_copy" = "Kopírovať ako text";
+"psst_calldiag_copied" = "Skopírované";
+"psst_calldiag_clear" = "Vymazať záznam";

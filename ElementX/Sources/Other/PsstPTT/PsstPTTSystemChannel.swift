@@ -13,6 +13,7 @@
 
 import AVFoundation
 import Foundation
+import PsstCallDiagnostics
 import PsstPTT
 #if canImport(PushToTalk)
 import PushToTalk
@@ -94,8 +95,14 @@ final class PsstPTTSystemChannel: NSObject {
                         if let active = manager.activeChannelUUID {
                             channel.joinedRoomID = Self.channel(active)?.roomID
                         }
+                        // PSST (R-2701-IOS F): „Diagnostika hovorov“ shows whether a channel was restored at launch.
+                        PsstCallDiag.record(.ptt, .pttManager, ["state": "ready",
+                                                                CallDiagnosticsKey.channel: manager.activeChannelUUID?.uuidString ?? "none",
+                                                                CallDiagnosticsKey.joinedRoomID: channel.joinedRoomID ?? "none"])
                     } else {
                         MXLog.error("PSST PTT: channel manager unavailable: \(error?.localizedDescription ?? "unknown error")")
+                        PsstCallDiag.record(.ptt, .pttManager, ["state": "unavailable",
+                                                                CallDiagnosticsKey.error: error?.localizedDescription ?? "unknown error"])
                     }
                 }
             }
@@ -231,16 +238,22 @@ final class PsstPTTSystemChannel: NSObject {
 extension PsstPTTSystemChannel: PTChannelManagerDelegate {
     nonisolated func channelManager(_ channelManager: PTChannelManager, didJoinChannel channelUUID: UUID, reason: PTChannelJoinReason) {
         MXLog.info("PSST PTT: joined system channel \(channelUUID.uuidString)")
+        PsstCallDiag.record(.ptt, .pttChannel, roomID: Self.channel(channelUUID)?.roomID,
+                            [CallDiagnosticsKey.action: "joined", "reason": String(reason.rawValue)]) // PSST (R-2701-IOS F)
         Task { @MainActor in PsstPTTSystemChannel.shared.handleJoin(channelUUID) }
     }
 
     nonisolated func channelManager(_ channelManager: PTChannelManager, didLeaveChannel channelUUID: UUID, reason: PTChannelLeaveReason) {
         MXLog.info("PSST PTT: left system channel \(channelUUID.uuidString)")
+        PsstCallDiag.record(.ptt, .pttChannel, roomID: Self.channel(channelUUID)?.roomID,
+                            [CallDiagnosticsKey.action: "left", "reason": String(reason.rawValue)]) // PSST (R-2701-IOS F)
         Task { @MainActor in PsstPTTSystemChannel.shared.handleLeave(channelUUID) }
     }
 
     nonisolated func channelManager(_ channelManager: PTChannelManager, failedToJoinChannel channelUUID: UUID, error: any Error) {
         MXLog.error("PSST PTT: failed to join the system channel: \(error.localizedDescription)")
+        PsstCallDiag.record(.ptt, .pttChannel, roomID: Self.channel(channelUUID)?.roomID,
+                            [CallDiagnosticsKey.action: "failedToJoin", CallDiagnosticsKey.error: error.localizedDescription]) // PSST (R-2701-IOS F)
         Task { @MainActor in
             let channel = PsstPTTSystemChannel.shared
             if channel.joinedRoomID == Self.channel(channelUUID)?.roomID {
