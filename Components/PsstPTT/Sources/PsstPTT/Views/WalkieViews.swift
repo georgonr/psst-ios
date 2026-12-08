@@ -43,8 +43,14 @@ public struct PsstWalkieListView<Avatar: View>: View {
                 emptyState
             } else {
                 List {
-                    ForEach(model.rows, id: \.roomID) { row in
-                        rowView(row)
+                    // PSST (R-2701-IOS C): the create action first, never only the toolbar „+“.
+                    Section {
+                        createRow
+                    }
+                    Section {
+                        ForEach(model.rows, id: \.roomID) { row in
+                            rowView(row)
+                        }
                     }
                 }
             }
@@ -60,6 +66,38 @@ public struct PsstWalkieListView<Avatar: View>: View {
                 .accessibilityLabel(pttTr("walkie_new"))
             }
         }
+    }
+
+    /// PSST (R-2701-IOS C): „+ Nová vysielačka“ at the top of the list, with the three kinds it offers.
+    private var createRow: some View {
+        Button {
+            model.onCreate?()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Color.accentColor))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(pttTr("walkie_new"))
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                    Text(PsstWalkieList.createKinds)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(pttTr("walkie_new"))
+        .accessibilityHint(PsstWalkieList.createKinds)
+        .accessibilityAddTraits(.isButton)
     }
 
     private var emptyState: some View {
@@ -134,6 +172,14 @@ public struct PsstWalkieListView<Avatar: View>: View {
 }
 
 // MARK: - Create
+
+public extension PsstWalkieList {
+    /// PSST (R-2701-IOS C): the subtitle of „+ Nová vysielačka“ —
+    /// "S jedným kontaktom · Izba s viacerými ľuďmi · Pre komunitu" (the three kinds of the choice sheet).
+    static var createKinds: String {
+        [pttTr("walkie_kind_direct"), pttTr("walkie_kind_group"), pttTr("walkie_kind_community")].joined(separator: " · ")
+    }
+}
 
 public struct PsstWalkieContact: Identifiable, Hashable, Sendable {
     public var id: String
