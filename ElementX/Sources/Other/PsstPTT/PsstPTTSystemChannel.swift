@@ -30,6 +30,8 @@ protocol PsstPTTSystemChannelDelegate: AnyObject {
     /// A wake push for the room arrived: make sure the session is connected.
     func systemChannelReceivedWake(roomID: String, senderID: String?)
     func systemChannelReceivedToken(_ token: Data, roomID: String)
+    /// PSST (R-2701-IOS A): the system activated (or deactivated) the audio session for a transmission.
+    func systemChannelAudioSessionChanged(activated: Bool)
 }
 
 /// Display names known on this device, readable from the synchronous push callback.
@@ -284,10 +286,12 @@ extension PsstPTTSystemChannel: PTChannelManagerDelegate {
 
     nonisolated func channelManager(_ channelManager: PTChannelManager, didActivate audioSession: AVAudioSession) {
         MXLog.info("PSST PTT: the system activated the audio session")
+        Task { @MainActor in PsstPTTSystemChannel.shared.delegate?.systemChannelAudioSessionChanged(activated: true) }
     }
 
     nonisolated func channelManager(_ channelManager: PTChannelManager, didDeactivate audioSession: AVAudioSession) {
         MXLog.info("PSST PTT: the system deactivated the audio session")
+        Task { @MainActor in PsstPTTSystemChannel.shared.delegate?.systemChannelAudioSessionChanged(activated: false) }
     }
 }
 

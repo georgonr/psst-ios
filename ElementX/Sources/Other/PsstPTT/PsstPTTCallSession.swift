@@ -23,6 +23,8 @@ final class PsstPTTCallSession: NSObject {
         case microphoneChanged(isEnabled: Bool)
         /// Element Call closed (hung up from its own UI, or failed).
         case ended
+        /// PSST (R-2701-IOS D): the page finished recording a transmission (or says why it couldn't).
+        case recording(PsstWalkieRecording.PageFile)
     }
 
     private let elementCallBaseURL: URL
@@ -33,6 +35,10 @@ final class PsstPTTCallSession: NSObject {
     private var isStopped = false
 
     var onEvent: ((Event) -> Void)?
+
+    /// PSST (R-2701-IOS A): the page's latest two reports (every second; see PsstPTTPageScript).
+    private(set) var stats: PsstPTTPageStats?
+    private(set) var previousStats: PsstPTTPageStats?
 
     init?(roomProxy: JoinedRoomProxyProtocol, clientProxy: ClientProxyProtocol, elementCallBaseURL: URL) {
         guard let deviceID = clientProxy.deviceID else {
@@ -98,6 +104,41 @@ final class PsstPTTCallSession: NSObject {
         evaluate(PsstPTTTones.javaScript(tone))
     }
 
+    // MARK: PSST (R-2701-IOS A, D): audio help, recording
+
+    /// WebKit's own state of the page's microphone capture: none / active / muted.
+    var microphoneCaptureStateText: String {
+        guard let webView else { return "no page" }
+        switch webView.microphoneCaptureState {
+        case .none: return "none"
+        case .active: return "active"
+        case .muted: return "muted"
+        @unknown default: return "unknown"
+        }
+    }
+
+    /// While this device transmits, a capture WebKit muted (e.g. interrupted when the system activated the audio
+    /// session) is set back to active. Returns whether it had to.
+    func ensureMicrophoneCaptureActive() -> Bool {
+        guard let webView, webView.microphoneCaptureState == .muted else { return false }
+        webView.setMicrophoneCaptureState(.active, completionHandler: nil)
+        return true
+    }
+
+    /// Resumes the page's suspended / interrupted audio (AudioContexts, paused remote <audio> elements).
+    func resumeAudio() {
+        evaluate(PsstPTTPageScript.resumeAudio)
+    }
+
+    /// Records the microphone track the page sends, from now until ``stopRecording(id:)``.
+    func startRecording(id: Int) {
+        evaluate(PsstPTTPageScript.startRecording(id: id))
+    }
+
+    func stopRecording(id: Int) {
+        evaluate(PsstPTTPageScript.stopRecording(id: id))
+    }
+
     /// Hangs up (leaving the MatrixRTC session) and removes the web view.
     func stop() {
         guard !isStopped else { return }
@@ -132,6 +173,17 @@ final class PsstPTTCallSession: NSObject {
         configuration.applicationNameForUserAgent = configuration.applicationNameForUserAgent.map { "\($0) \(appName)" } ?? appName
         let script = WKUserScript(source: CallScreenJavaScriptMessageName.allCasesInjectionScript, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
         configuration.userContentController.addUserScript(script)
+        // PSST (R-2701-IOS A, D): before Element Call's own code runs — the diagnostics and the recording.
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains(Self.fakeMicrophoneArgument) {
+            MXLog.warning("PSST PTT: using the simulator's fake microphone (test tone)")
+            configuration.userContentController.addUserScript(WKUserScript(source: Self.fakeMicrophoneScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        #endif
+        configuration.userContentController.addUserScript(WKUserScript(source: PsstPTTPageScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        for name in [PsstPTTPageScript.statsHandler, PsstPTTPageScript.recordingHandler] {
+            userContentController.add(PsstPTTScriptMessageHandler(self), name: name)
+        }
 
         let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 1, height: 1), configuration: configuration)
         webView.uiDelegate = self
@@ -152,6 +204,19 @@ final class PsstPTTCallSession: NSObject {
     }
 
     fileprivate func received(_ message: WKScriptMessage) {
+        if message.name == PsstPTTPageScript.statsHandler {
+            if let body = message.body as? String, let report = PsstPTTPageStats(json: body) {
+                previousStats = stats
+                stats = report
+            }
+            return
+        }
+        if message.name == PsstPTTPageScript.recordingHandler {
+            if let body = message.body as? String, let file = PsstWalkieRecording.PageFile(json: body) {
+                onEvent?(.recording(file))
+            }
+            return
+        }
         guard let handler = CallScreenJavaScriptMessageName(rawValue: message.name) else { return }
         switch handler {
         case .widgetAction:
@@ -196,6 +261,40 @@ final class PsstPTTCallSession: NSObject {
         }
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+// MARK: - Simulator test microphone
+
+extension PsstPTTCallSession {
+    /// Launch argument of a debug build on the simulator: the page gets a 440 Hz tone instead of the microphone, so a
+    /// test can check that audio leaves the app. Never compiled into a device or release build.
+    static let fakeMicrophoneArgument = "-PsstPTTFakeMicrophone"
+
+    static let fakeMicrophoneScript = #"""
+    (function () {
+      var md = navigator.mediaDevices;
+      if (!md || !md.getUserMedia || md.__psstFake) { return; }
+      var original = md.getUserMedia.bind(md);
+      md.__psstFake = true;
+      md.getUserMedia = function (constraints) {
+        if (!constraints || !constraints.audio || constraints.video) { return original(constraints); }
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        var ctx = new Ctx();
+        var osc = ctx.createOscillator();
+        osc.frequency.value = 440;
+        var gain = ctx.createGain();
+        gain.gain.value = 0.2;
+        var dest = ctx.createMediaStreamDestination();
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start();
+        if (ctx.state !== 'running') { ctx.resume(); }
+        return Promise.resolve(dest.stream);
+      };
+    })();
+    """#
+}
+#endif
 
 // MARK: - WKUIDelegate, WKNavigationDelegate
 
