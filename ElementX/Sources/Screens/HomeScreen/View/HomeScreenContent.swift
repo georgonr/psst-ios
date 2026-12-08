@@ -128,11 +128,7 @@ struct HomeScreenContent: View {
                 if context.viewState.shouldShowFilters {
                     PsstFolderTabsView(model: psstFolders)
                     
-                    // PSST (R-2701): "Komunity" — the joined communities instead of the chats
-                    PsstCommunitiesFilterChip(home: psstCommunities)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 4)
+                    // PSST (R-2701-IOS C): the "Komunity" chip moved to the „Kanály“ tab of the bottom bar.
                     
                     RoomListFiltersView(state: $context.filtersState)
                 }

@@ -698,17 +698,24 @@ final class PsstRoomsRouter {
         self.openRoom = openRoom
     }
 
-    func openCreateChannel() {
-        guard let navigationSplitCoordinator, let clientProxy else {
+    /// PSST (R-2701-IOS C): `presenter` shows the sheet in another tab (the „Kanály“ tab); `onCreated` replaces opening the
+    /// new channel in the chats tab.
+    func openCreateChannel(on presenter: NavigationSplitCoordinator? = nil, onCreated: ((String) -> Void)? = nil) {
+        guard let presenter = presenter ?? navigationSplitCoordinator, let clientProxy else {
             MXLog.error("PSST lab: new channel requested before the chats tab registered")
             return
         }
         let creator = PsstChannelSDKCreator(clientProxy: clientProxy)
-        let coordinator = PsstChannelCreateCoordinator(creator: creator, ownUserID: clientProxy.userID) { [weak self] roomID in
-            self?.navigationSplitCoordinator?.setSheetCoordinator(nil)
-            if let roomID { self?.openRoom?(roomID) }
+        let coordinator = PsstChannelCreateCoordinator(creator: creator, ownUserID: clientProxy.userID) { [weak self, weak presenter] roomID in
+            presenter?.setSheetCoordinator(nil)
+            guard let roomID else { return }
+            if let onCreated {
+                onCreated(roomID)
+            } else {
+                self?.openRoom?(roomID)
+            }
         }
-        navigationSplitCoordinator.setSheetCoordinator(coordinator)
+        presenter.setSheetCoordinator(coordinator)
     }
 }
 

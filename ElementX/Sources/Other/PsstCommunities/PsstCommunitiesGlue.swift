@@ -19,6 +19,7 @@ import Combine
 import Foundation
 import MatrixRustSDK
 import PsstCommunities
+import PsstOrganize
 import PsstRooms
 import SwiftUI
 
@@ -583,8 +584,13 @@ final class PsstCommunitiesHomeFeeder {
         guard let clientProxy else { return }
         let spaceService = clientProxy.spaceService
         let descendants = Dictionary(spaceService.spaceFilterPublisher.value.map { ($0.room.id, $0.descendants) }) { first, _ in first }
-        let items = spaceService.topLevelSpacesPublisher.value
-            .filter { $0.state == .joined }
+        let joinedSpaces = spaceService.topLevelSpacesPublisher.value.filter { $0.state == .joined }
+        // PSST (R-2701-IOS C): the „Kanály“ tab lists only the channels outside my communities.
+        let communityRoomIDs = joinedSpaces.reduce(into: Set<String>()) { ids, space in ids.formUnion(descendants[space.id] ?? []) }
+        if PsstChannelsTabModel.shared.communityRoomIDs != communityRoomIDs {
+            PsstChannelsTabModel.shared.communityRoomIDs = communityRoomIDs
+        }
+        let items = joinedSpaces
             .map { space -> PsstCommunityListItem in
                 let rooms = descendants[space.id] ?? []
                 var hasMentions = false

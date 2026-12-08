@@ -113,6 +113,9 @@ final class PsstOrganizeSession {
             }
         }
 
+        // PSST (R-2701-IOS C): the „Kanály“ tab lists all channels, not only those of a channel folder.
+        folders.detectsAllChannels = true
+
         clientProxy.staticRoomSummaryProvider.roomListPublisher
             .throttle(for: .seconds(1), scheduler: DispatchQueue.main, latest: true)
             .sink { [weak self] summaries in self?.updateRooms(summaries) }

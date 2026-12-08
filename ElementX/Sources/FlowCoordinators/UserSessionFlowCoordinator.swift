@@ -10,6 +10,7 @@ import AVKit
 import Combine
 import Compound
 import ElementCall
+import PsstOrganize
 import PsstPTT
 import SwiftState
 import SwiftUI
@@ -22,7 +23,8 @@ enum UserSessionFlowCoordinatorAction {
 }
 
 class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
-    enum HomeTab: Hashable { case chats, spaces, search, walkie } // PSST (R-2701-UX A1): walkie = „Vysielačka“
+    // PSST (R-2701-UX A1): walkie = „Vysielačka“. PSST (R-2701-IOS C): spaces = „Kanály“, lora = „LoRa“.
+    enum HomeTab: Hashable { case chats, spaces, search, walkie, lora }
     
     private let navigationRootCoordinator: NavigationRootCoordinator
     private let navigationTabCoordinator: NavigationTabCoordinator<HomeTab>
@@ -47,6 +49,10 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
     /// PSST (R-2701-UX A1): the „Vysielačka“ tab (PsstWalkieGlue.swift).
     private let walkieTabStackCoordinator: NavigationStackCoordinator
     private let walkieTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails
+    
+    /// PSST (R-2701-IOS C): the „LoRa“ tab (psst lab, Meshtastic), formerly the antenna button of the chat list.
+    private let loraTabCoordinator: PsstLabLoRaTabCoordinator
+    private let loraTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails
     
     private let searchScreenCoordinator: SearchScreenCoordinator?
     private let searchTabNavigationStackCoordinator: NavigationStackCoordinator?
@@ -97,8 +103,9 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         let chatsSplitCoordinator = NavigationSplitCoordinator(placeholderCoordinator: PlaceholderScreenCoordinator(hideBrandChrome: flowParameters.userSession.userSettings.app.hideBrandChrome))
         chatsTabFlowCoordinator = ChatsTabFlowCoordinator(navigationSplitCoordinator: chatsSplitCoordinator,
                                                           flowParameters: flowParameters)
+        // PSST (R-2701-IOS C): the bottom bar is Rozhovory · Kanály · Vysielačka · LoRa (PsstHomeTab).
         chatsTabDetails = .init(tag: HomeTab.chats,
-                                title: L10n.screenHomeTabChats,
+                                title: PsstHomeTab.chats.title,
                                 icon: \.chat,
                                 selectedIcon: \.chatSolid,
                                 accessibilityIdentifier: A11yIdentifiers.homeTabs.chats)
@@ -108,24 +115,36 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         let spacesSplitCoordinator = NavigationSplitCoordinator(placeholderCoordinator: PlaceholderScreenCoordinator(hideBrandChrome: flowParameters.userSession.userSettings.app.hideBrandChrome))
         spacesTabFlowCoordinator = SpacesTabFlowCoordinator(navigationSplitCoordinator: spacesSplitCoordinator,
                                                             flowParameters: flowParameters)
+        // PSST (R-2701-IOS C): Element's spaces tab is „Kanály“ — my communities (spaces) and the channels outside them.
         spacesTabDetails = .init(tag: HomeTab.spaces,
-                                 title: L10n.screenHomeTabSpaces,
+                                 title: PsstHomeTab.channels.title,
                                  icon: \.space,
                                  selectedIcon: \.spaceSolid,
                                  accessibilityIdentifier: A11yIdentifiers.homeTabs.spaces)
+        spacesTabDetails.psstSystemImage = PsstHomeTab.channels.systemImage
         
         spacesTabDetails.navigationSplitCoordinator = spacesSplitCoordinator
         
         // PSST (R-2701-UX A1): the „Vysielačka“ tab, next to Chats and Spaces.
         walkieTabStackCoordinator = NavigationStackCoordinator()
         walkieTabDetails = .init(tag: HomeTab.walkie,
-                                 title: pttTr("ptt_title"),
+                                 title: PsstHomeTab.walkie.title,
                                  icon: \.chat,
                                  selectedIcon: \.chatSolid,
                                  accessibilityIdentifier: "psst-walkie-tab")
-        walkieTabDetails.psstSystemImage = "antenna.radiowaves.left.and.right"
+        walkieTabDetails.psstSystemImage = PsstHomeTab.walkie.systemImage
         
-        if flowParameters.userSession.userSettings.app.globalSearchEnabled {
+        // PSST (R-2701-IOS C): LoRa has no feature flag, so the tab is always there.
+        loraTabCoordinator = PsstLabLoRaTabCoordinator()
+        loraTabDetails = .init(tag: HomeTab.lora,
+                               title: PsstHomeTab.lora.title,
+                               icon: \.chat,
+                               selectedIcon: \.chatSolid,
+                               accessibilityIdentifier: "psst-lora-tab")
+        loraTabDetails.psstSystemImage = PsstHomeTab.lora.systemImage
+        
+        // PSST (R-2701-IOS C): only where search leaves the bar (iOS 26), so the bar keeps four items.
+        if UserSessionFlowCoordinator.psstShowsSearchTab(globalSearchEnabled: flowParameters.userSession.userSettings.app.globalSearchEnabled) {
             let searchCoordinator = SearchScreenCoordinator(parameters: .init(roomSummaryProvider: flowParameters.userSession.clientProxy.alternateRoomSummaryProvider,
                                                                               userSession: flowParameters.userSession,
                                                                               userIndicatorController: flowParameters.userIndicatorController))
@@ -154,7 +173,8 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         var tabs: [NavigationTabCoordinator<HomeTab>.Tab] = [
             .init(coordinator: chatsSplitCoordinator, details: chatsTabDetails),
             .init(coordinator: spacesSplitCoordinator, details: spacesTabDetails),
-            .init(coordinator: walkieTabStackCoordinator, details: walkieTabDetails) // PSST (R-2701-UX A1)
+            .init(coordinator: walkieTabStackCoordinator, details: walkieTabDetails), // PSST (R-2701-UX A1)
+            .init(coordinator: loraTabCoordinator, details: loraTabDetails) // PSST (R-2701-IOS C)
         ]
         
         if let searchTabNavigationStackCoordinator, let searchTabDetails {
@@ -173,6 +193,27 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
                                          userSession: flowParameters.userSession,
                                          selectTab: { [weak self] in self?.navigationTabCoordinator.selectedTab = .walkie },
                                          openRoute: { [weak self] route in self?.handleAppRoute(route, animated: true) })
+        // PSST (R-2701-IOS C): the „+“ menu and the „Kanály“ tab reach the other tabs through the normal routes.
+        PsstHomeTabsRouter.shared.register(selectTab: { [weak self] tab in
+            let homeTab: HomeTab
+            switch tab {
+            case .chats: homeTab = .chats
+            case .channels: homeTab = .spaces
+            case .walkie: homeTab = .walkie
+            case .lora: homeTab = .lora
+            }
+            self?.navigationTabCoordinator.selectedTab = homeTab
+        }, openRoute: { [weak self] route in self?.handleAppRoute(route, animated: true) })
+    }
+    
+    /// PSST (R-2701-IOS C): Element's global search tab only where iOS detaches it from the bar (iOS 26); elsewhere the
+    /// chat list keeps its own search field (HomeScreenViewModel).
+    static func psstShowsSearchTab(globalSearchEnabled: Bool) -> Bool {
+        var searchDetachesFromBar = false
+        if #available(iOS 26, *) {
+            searchDetachesFromBar = true
+        }
+        return PsstHomeTab.showsSearchTab(globalSearchEnabled: globalSearchEnabled, searchDetachesFromBar: searchDetachesFromBar)
     }
     
     func start(animated: Bool) {

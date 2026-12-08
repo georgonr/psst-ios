@@ -7,6 +7,7 @@
 //
 
 import PsstLabUI
+import PsstOrganize
 import SwiftUI
 
 @MainActor
@@ -22,6 +23,8 @@ final class PsstLabLoRaRouter {
 
     func open(profile: UserProfile? = nil) {
         if let profile { Self.update(profile: profile) }
+        // PSST (R-2701-IOS C): LoRa is a tab of the bottom bar; the cover is only the fallback without the tab bar.
+        if PsstHomeTabsRouter.shared.select(.lora) { return }
         guard let navigationSplitCoordinator else {
             MXLog.error("PSST lab: LoRa requested before the chats tab registered its split coordinator")
             return
@@ -42,6 +45,13 @@ final class PsstLabLoRaRouter {
         LabMeshModel.shared.matrixUserID = profile.id
         LabMeshModel.shared.displayName = profile.displayName.flatMap { $0.isEmpty ? nil : $0 }
             ?? String(profile.id.dropFirst().prefix { $0 != ":" })
+    }
+}
+
+/// PSST (R-2701-IOS C): the „LoRa“ tab (its own navigation stack, no „Zavrieť“).
+final class PsstLabLoRaTabCoordinator: CoordinatorProtocol {
+    func toPresentable() -> AnyView {
+        AnyView(LoRaRootView(model: .shared))
     }
 }
 

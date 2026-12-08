@@ -8,6 +8,7 @@
 
 import Combine
 import Compound
+import PsstOrganize
 import Sentry
 import SwiftUI
 
@@ -81,20 +82,7 @@ struct HomeScreen: View {
         }
         .backportSharedBackgroundVisibility(.hidden)
         
-        // PSST (L1, L1c): psst lab — LoRa (Meshtastic) section, presented by the split coordinator (top level)
-        ToolbarItem(placement: .primaryAction) {
-            Button {
-                PsstLabLoRaRouter.shared.open(profile: context.viewState.userProfile)
-            } label: {
-                Image(systemName: "antenna.radiowaves.left.and.right")
-            }
-            .accessibilityLabel("LoRa")
-        }
-        
-        // PSST (L2-A): psst lab — new channel
-        ToolbarItem(placement: .primaryAction) {
-            PsstRoomsNewChannelButton()
-        }
+        // PSST (R-2701-IOS C): LoRa is a tab of the bottom bar now and „Nový kanál“ is in the „+“ menu.
         
         ToolbarItem(placement: .primaryAction) {
             if #available(iOS 26, *) {
@@ -131,12 +119,14 @@ struct HomeScreen: View {
     private var newRoomButton: some View {
         switch context.viewState.roomListMode {
         case .empty, .rooms:
-            Button {
-                context.send(viewAction: .startChat)
-            } label: {
+            // PSST (R-2701-IOS C): „+“ = Nový rozhovor, Nová skupina, Nový kanál, Nová komunita, Nová vysielačka.
+            PsstHomeAddMenu(perform: { action in
+                PsstHomeTabsRouter.shared.perform(action) {
+                    context.send(viewAction: .startChat)
+                }
+            }) {
                 CompoundIcon(\.plus)
             }
-            .accessibilityLabel(L10n.actionStartChat)
             .accessibilityIdentifier(A11yIdentifiers.homeScreen.startChat)
         default:
             EmptyView()

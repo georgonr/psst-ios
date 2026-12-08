@@ -53,7 +53,8 @@ class HomeScreenViewModel: HomeScreenViewModelType, HomeScreenViewModelProtocol 
                                            bindings: .init(filtersState: .init(userSettings: userSession.userSettings))),
                    mediaProvider: userSession.mediaProvider)
         
-        if userSettings.app.globalSearchEnabled {
+        // PSST (R-2701-IOS C): the list keeps its search field where the search tab isn't shown (before iOS 26).
+        if UserSessionFlowCoordinator.psstShowsSearchTab(globalSearchEnabled: userSettings.app.globalSearchEnabled) {
             state.isRoomListSearchEnabled = false
         }
         

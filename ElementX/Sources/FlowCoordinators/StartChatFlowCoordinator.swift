@@ -26,6 +26,8 @@ enum StartChatFlowCoordinatorEntryPoint {
     case startChat
     case createSpace
     case createRoomInSpace(SpaceServiceRoom)
+    /// PSST (R-2701-IOS C): „Nová skupina“ of the „+“ menu — the create room screen directly, no space pre-selected.
+    case psstCreateRoom
 }
 
 class StartChatFlowCoordinator: FlowCoordinatorProtocol {
@@ -103,6 +105,8 @@ class StartChatFlowCoordinator: FlowCoordinatorProtocol {
             stateMachine.tryEvent(.createRoom(isSpace: true))
         case .createRoomInSpace(let space):
             stateMachine.tryEvent(.createRoom(isSpace: false), userInfo: space)
+        case .psstCreateRoom:
+            stateMachine.tryEvent(.createRoom(isSpace: false))
         }
     }
     
@@ -141,9 +145,8 @@ class StartChatFlowCoordinator: FlowCoordinatorProtocol {
         }
         stateMachine.addRoutes(event: .createRoom(isSpace: false), transitions: [.initial => .createRoom]) { [weak self] context in
             guard context.fromState == .initial else { return } // Required check because the event is used in another route.
-            guard let space = context.userInfo as? SpaceServiceRoom else {
-                fatalError("This transition only supports creating a room in a pre-selected space.")
-            }
+            // PSST (R-2701-IOS C): without a space (.psstCreateRoom) the user may still pick one on the screen.
+            let space = context.userInfo as? SpaceServiceRoom
             self?.presentCreateRoomScreen(isSpace: false, spaceSelectionMode: .editableSpacesList(preSelectedSpace: space), isRoot: true)
         }
         

@@ -7,14 +7,20 @@
 //
 
 import Compound
+import PsstOrganize
 import SwiftUI
 
+// PSST (R-2701-IOS C): this is the „Kanály“ tab of the bottom bar — my communities (spaces, opening the community
+// screen in this tab) and the channels outside them (opening in „Rozhovory“), „+“ = Nový kanál / Nová komunita.
 struct SpacesScreen: View {
     @Bindable var context: SpacesScreenViewModel.Context
+    /// PSST (R-2701-IOS C): the channels of the room list and the rooms of my communities.
+    @ObservedObject var psstFolders = PsstOrganizeSession.shared.folders
+    @ObservedObject var psstChannelsTab = PsstChannelsTabModel.shared
     
     var body: some View {
         mainContent
-            .navigationTitle(L10n.screenSpaceListTitle)
+            .navigationTitle(PsstHomeTab.channels.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .toolbarRole(Compound.supportsGlass ? .editor : .automatic)
@@ -24,61 +30,58 @@ struct SpacesScreen: View {
     
     @ViewBuilder
     private var mainContent: some View {
-        if context.viewState.topLevelSpaces.isEmpty {
+        if context.viewState.topLevelSpaces.isEmpty, psstChannels.isEmpty {
             emptyState
         } else {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     header
+                    if !context.viewState.topLevelSpaces.isEmpty {
+                        PsstHomeSectionHeader(PsstChannelsTabList.communitiesHeader)
+                    }
                     spaces
+                    PsstChannelsTabSection(folders: psstFolders, model: psstChannelsTab) { roomID in
+                        PsstHomeTabsRouter.shared.openChannel(roomID)
+                    }
                 }
             }
         }
     }
     
+    /// PSST (R-2701-IOS C): the joined channels outside my communities.
+    private var psstChannels: [PsstChatInfo] {
+        PsstChannelsTabList.channels(in: psstFolders.chats, excluding: psstChannelsTab.communityRoomIDs)
+    }
+    
     private var emptyState: some View {
         FullscreenDialog(horizontalPadding: 24) {
-            TitleAndIcon(title: L10n.screenSpaceListEmptyStateTitle,
+            TitleAndIcon(title: PsstChannelsTabList.emptyTitle,
                          icon: \.spaceSolid,
                          iconStyle: .defaultSolid)
         } bottomContent: {
-            Button(L10n.actionCreateSpace) {
-                context.send(viewAction: .createSpace)
+            VStack(spacing: 16) {
+                Button(PsstHomeAddAction.channel.title) {
+                    PsstHomeTabsRouter.shared.createChannelFromChannelsTab()
+                }
+                .buttonStyle(.compound(.primary))
+                
+                Button(PsstHomeAddAction.community.title) {
+                    context.send(viewAction: .createSpace)
+                }
+                .buttonStyle(.compound(.secondary))
             }
-            .buttonStyle(.compound(.primary))
         }
     }
     
+    /// PSST (R-2701-IOS C): the tab's title („Kanály“) instead of Element's spaces header.
     private var header: some View {
-        VStack(spacing: 16) {
-            BigIcon(icon: \.spaceSolid)
-            
-            VStack(spacing: 8) {
-                Text(L10n.screenSpaceListTitle)
-                    .font(.compound.headingMDBold)
-                    .foregroundStyle(.compound.textPrimary)
-                    .multilineTextAlignment(.center)
-                
-                Text(L10n.commonSpaces(context.viewState.topLevelSpaces.count))
-                    .font(.compound.bodyLG)
-                    .foregroundStyle(.compound.textSecondary)
-                    .multilineTextAlignment(.center)
-            }
-            
-            Text(L10n.screenSpaceListDescription)
-                .font(.compound.bodyMD)
-                .foregroundStyle(.compound.textPrimary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 16)
-        .padding(.top, 32)
-        .padding(.bottom, 24)
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(Color.compound.borderDisabled)
-                .frame(height: 1 / UIScreen.main.scale)
-        }
+        Text(PsstHomeTab.channels.title)
+            .font(.compound.headingLGBold)
+            .foregroundStyle(.compound.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .accessibilityAddTraits(.isHeader)
     }
     
     private var spaces: some View {
@@ -112,14 +115,17 @@ struct SpacesScreen: View {
             }
         }
         
+        // PSST (R-2701-IOS C): „+“ = Nový kanál / Nová komunita (a community is a space, see startCreateSpaceFlow).
         ToolbarItem(placement: .primaryAction) {
-            Button {
-                context.send(viewAction: .createSpace)
-            } label: {
+            PsstHomeAddMenu(actions: [.channel, .community], perform: { action in
+                if action == .channel {
+                    PsstHomeTabsRouter.shared.createChannelFromChannelsTab()
+                } else {
+                    context.send(viewAction: .createSpace)
+                }
+            }) {
                 CompoundIcon(\.plus)
-                    .accessibilityHidden(true)
             }
-            .accessibilityLabel(L10n.actionCreateSpace)
         }
     }
 }

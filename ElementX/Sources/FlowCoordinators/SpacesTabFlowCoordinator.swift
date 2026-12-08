@@ -75,6 +75,8 @@ class SpacesTabFlowCoordinator: FlowCoordinatorProtocol {
         
         stateMachine = .init(state: .initial)
         configureStateMachine()
+        // PSST (R-2701-IOS C): this tab is „Kanály“; „Nový kanál“ is shown on its split coordinator.
+        PsstHomeTabsRouter.shared.register(channelsSplitCoordinator: navigationSplitCoordinator)
     }
     
     func start(animated: Bool) {

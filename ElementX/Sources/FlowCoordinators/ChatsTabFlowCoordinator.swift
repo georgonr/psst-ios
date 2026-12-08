@@ -40,6 +40,8 @@ class ChatsTabFlowCoordinator: FlowCoordinatorProtocol {
     private var encryptionResetFlowCoordinator: EncryptionResetFlowCoordinator?
     // periphery:ignore - retaining purpose
     private var startChatFlowCoordinator: StartChatFlowCoordinator?
+    /// PSST (R-2701-IOS C): `.psstCreateRoom` while „Nová skupina“ of the „+“ menu starts the flow.
+    private var psstStartChatEntryPoint: StartChatFlowCoordinatorEntryPoint = .startChat
     
     private var cancellables = Set<AnyCancellable>()
     
@@ -73,6 +75,13 @@ class ChatsTabFlowCoordinator: FlowCoordinatorProtocol {
         }
         PsstHistoryRouter.shared.register(navigationSplitCoordinator, clientProxy: flowParameters.userSession.clientProxy) // PSST (L2-E)
         PsstCommunitiesRouter.shared.register(chatsSplitCoordinator: navigationSplitCoordinator) // PSST (R-2701): "Nová komunita"
+        // PSST (R-2701-IOS C): „Nová skupina“ of the „+“ menu — the start chat flow, entering at the create room screen.
+        PsstHomeTabsRouter.shared.register(createGroup: { [weak self] in
+            guard let self else { return }
+            psstStartChatEntryPoint = .psstCreateRoom
+            stateMachine.processEvent(.startStartChatFlow)
+            psstStartChatEntryPoint = .startChat
+        })
         // PSST (R-2701 F): the walkie-talkie of this account (its hidden Element Call web view lives in the main window)
         PsstPTTService.shared.register(userSession: flowParameters.userSession) { [weak windowManager = flowParameters.windowManager] in
             windowManager?.mainWindow
@@ -628,7 +637,7 @@ class ChatsTabFlowCoordinator: FlowCoordinatorProtocol {
     
     private func startStartChatFlow(animated: Bool) {
         let navigationStackCoordinator = NavigationStackCoordinator()
-        let coordinator = StartChatFlowCoordinator(entryPoint: .startChat,
+        let coordinator = StartChatFlowCoordinator(entryPoint: psstStartChatEntryPoint, // PSST (R-2701-IOS C)
                                                    userDiscoveryService: UserDiscoveryService(clientProxy: userSession.clientProxy),
                                                    navigationStackCoordinator: navigationStackCoordinator,
                                                    flowParameters: flowParameters)
