@@ -8,6 +8,8 @@
 //   - two overlapping takes: the earliest origin_server_ts wins (ties: the smaller user ID); the loser mutes at once,
 //     plays the busy tone and sends a release;
 //   - receivers play the start / end tones and show „Hovorí <meno>“.
+//   - PSST (R-2701-IOS B): iOS sends every take / release twice (unencrypted and, best effort, encrypted), so the same
+//     event may arrive twice and in any order across the two copies: a take whose seq was already released is stale.
 // The app turns the effects into Matrix events, Element Call mute changes, tones, the wake call and timers.
 import Foundation
 
@@ -73,6 +75,11 @@ public final class PsstPTTFloor {
 
     /// The latest unreleased take of each user (the own echo included).
     private var takes: [String: Take] = [:]
+    /// PSST (R-2701-IOS B): the recently released seqs of each user, with when the release arrived (a release may
+    /// overtake the other copy of its take). Not a high-water mark: web counts its seqs from 1 in every session.
+    private var released: [String: [Int: Date]] = [:]
+    /// How long a release keeps the other copy of its take out.
+    public static let releasedMemory: TimeInterval = 120
     /// Users with an active RTC membership in the PTT room; `nil` while unknown (then nobody is filtered out).
     private var participants: Set<String>?
     private var local: LocalTransmission?
@@ -146,6 +153,7 @@ public final class PsstPTTFloor {
         let effects: [PsstPTTFloorEffect] = local.map { [.setMicrophone(enabled: false), .sendRelease(seq: $0.seq)] } ?? []
         local = nil
         takes = [:]
+        released = [:]
         participants = nil
         status = .idle
         return effects
@@ -157,6 +165,9 @@ public final class PsstPTTFloor {
         let sender = input.senderID
         switch input.event.action {
         case .take:
+            if let releasedAt = released[sender]?[input.event.seq], now.timeIntervalSince(releasedAt) < Self.releasedMemory {
+                return [] // the late copy of a take already released
+            }
             if let existing = takes[sender], existing.seq == input.event.seq, existing.timestamp <= input.timestamp {
                 return [] // duplicate delivery
             }
@@ -167,6 +178,9 @@ public final class PsstPTTFloor {
                 self.local = local
             }
         case .release:
+            var seqs = (released[sender] ?? [:]).filter { now.timeIntervalSince($0.value) < Self.releasedMemory }
+            seqs[input.event.seq] = now
+            released[sender] = seqs
             guard takes[sender]?.seq == input.event.seq else { return [] }
             takes[sender] = nil
             if sender == ownUserID { return [] }

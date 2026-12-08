@@ -59,6 +59,41 @@ public enum PsstPTTServerRequests {
         request(session, method: "PUT", path: "/_matrix/client/v3/user/\(pathSegment(userID))/account_data/\(pathSegment(type))", body: contentJSON)
     }
 
+    // MARK: PSST (R-2701-IOS B): the floor without megolm, the own devices
+
+    /// `PUT /rooms/<room>/send/<type>/<txn>` — a timeline event sent as is. In an encrypted room this is the only way
+    /// to send an event unencrypted (the SDK encrypts everything it sends there), so the device verification check
+    /// that blocks encrypted sends doesn't apply.
+    public static func sendEvent(_ session: PsstPTTServerSession, roomID: String, eventType: String, transactionID: String,
+                                 contentJSON: String) -> URLRequest? {
+        request(session, method: "PUT",
+                path: "/_matrix/client/v3/rooms/\(pathSegment(roomID))/send/\(pathSegment(eventType))/\(pathSegment(transactionID))",
+                body: contentJSON, timeout: 15)
+    }
+
+    /// How long a 429 asks to wait (`retry_after_ms`, else the `Retry-After` header in seconds, else 1 s), capped.
+    public static func retryAfter(data: Data, retryAfterHeader: String?, cap: TimeInterval = 3) -> TimeInterval {
+        if let milliseconds = (((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["retry_after_ms"] as? NSNumber)?.doubleValue {
+            return min(cap, max(0, milliseconds / 1000))
+        }
+        if let header = retryAfterHeader, let seconds = Double(header.trimmingCharacters(in: .whitespaces)) {
+            return min(cap, max(0, seconds))
+        }
+        return min(cap, 1)
+    }
+
+    /// `GET /devices` — the account's devices (ID, name, last seen).
+    public static func devices(_ session: PsstPTTServerSession) -> URLRequest? {
+        var request = request(session, method: "GET", path: "/_matrix/client/v3/devices", body: "")
+        request?.httpBody = nil
+        return request
+    }
+
+    /// `POST /keys/query` for all devices of `userID` (which ones the self-signing key signed).
+    public static func keysQuery(_ session: PsstPTTServerSession, userID: String) -> URLRequest? {
+        request(session, method: "POST", path: "/_matrix/client/v3/keys/query", body: PsstPTTOwnDevices.keysQueryBody(userID: userID))
+    }
+
     /// The `room_id` of a createRoom response.
     public static func roomID(ofCreateRoomResponse data: Data) -> String? {
         ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["room_id"] as? String
