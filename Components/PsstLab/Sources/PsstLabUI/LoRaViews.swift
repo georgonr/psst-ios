@@ -15,10 +15,11 @@ public enum LoRaRoute: Hashable {
 
 public struct LoRaRootView: View {
     @ObservedObject var model: LabMeshModel
-    let onClose: () -> Void
+    /// nil when shown as the „LoRa“ tab of the bottom bar (PSST R-2701-IOS C): no „Zavrieť“ then.
+    let onClose: (() -> Void)?
     @State private var path: [LoRaRoute] = []
 
-    public init(model: LabMeshModel = .shared, onClose: @escaping () -> Void) {
+    public init(model: LabMeshModel = .shared, onClose: (() -> Void)? = nil) {
         self.model = model
         self.onClose = onClose
     }
@@ -62,7 +63,9 @@ public struct LoRaRootView: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(psstTr("lora_close"), action: onClose) }
+                if let onClose {
+                    ToolbarItem(placement: .cancellationAction) { Button(psstTr("lora_close"), action: onClose) }
+                }
             }
             .onAppear { model.reconnectIfNeeded() }
         }
