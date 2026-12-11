@@ -97,8 +97,9 @@ targets:
         # requires this key (ITMS-90683); psst itself only ever asks for While Using.
         NSLocationAlwaysAndWhenInUseUsageDescription: $(APP_DISPLAY_NAME) uses your location only while you share it in a chat yourself. Live sharing you start keeps running in the background until its set time ends or you stop it, so the people in the chat keep seeing where you are. It is sent only to them, end-to-end encrypted (public channels are not encrypted).
         NSFaceIDUsageDescription: Face ID is used to protect access to your account.
-        # PSST (D99): optional LoRa section — asked only when the user opens LoRa and searches for a radio
-        NSBluetoothAlwaysUsageDescription: $(APP_DISPLAY_NAME) uses Bluetooth only when you open LoRa, to connect to your own Meshtastic LoRa radio and send and receive LoRa messages. It does not track other devices or your location.
+        # PSST (LORA-CORE): LoRa over a psstCore radio (MeshCore companion protocol) — asked when the user first searches
+        # for a device; afterwards psst reconnects to it while the app runs (no bluetooth-central background mode)
+        NSBluetoothAlwaysUsageDescription: $(APP_DISPLAY_NAME) connects to your psstCore (LoRa) device to send messages without the internet.
         # PSST (D97): `location` only keeps a live location share running in the background after the user started it
         # in the app (While Using permission, blue indicator); without an active share psst requests no locations.
         # PSST (R-2701 F): push-to-talk for the walkie-talkie (Apple PushToTalk framework).
@@ -241,11 +242,11 @@ targets:
     - target: NSE
     - target: ShareExtension
     - target: MatrixRustSDKMocks
-    # PSST (D99): LoRa / Meshtastic (optional feature)
-    - package: PsstLab
-      product: PsstLabUI
-    - package: PsstLab
-      product: PsstMesh
+    # PSST (LORA-CORE): LoRa over psstCore (MeshCore companion, BLE)
+    - package: PsstCore
+      product: PsstCoreKit
+    - package: PsstCore
+      product: PsstCoreUI
     # PSST (D111): psst links
     - package: PsstLinks
     # PSST (R-2701-IOS F): call diagnostics (shared with the NSE)

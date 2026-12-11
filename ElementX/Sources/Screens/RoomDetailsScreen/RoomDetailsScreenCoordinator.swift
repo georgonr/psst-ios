@@ -43,7 +43,7 @@ final class RoomDetailsScreenCoordinator: CoordinatorProtocol {
     private let isSpace: Bool
     /// PSST (D95, D96)
     private let psstPrivacy: PsstRoomPrivacySettingsModel?
-    private let psstLab: PsstLabLoRaLinkModel? // PSST (L1)
+    private let psstCore: PsstCoreRoomDetailsInfo? // PSST (LORA-CORE)
     private let psstNoForward: PsstNoForwardSettingModel? // PSST (L2-B)
     private let psstRooms: PsstRoomsDetailsModel? // PSST (L2-A): channel info, topics toggle
     
@@ -57,7 +57,7 @@ final class RoomDetailsScreenCoordinator: CoordinatorProtocol {
     init(parameters: RoomDetailsScreenCoordinatorParameters) {
         isSpace = parameters.roomProxy.infoPublisher.value.isSpace
         psstPrivacy = isSpace ? nil : PsstRoomPrivacySettingsModel(roomProxy: parameters.roomProxy)
-        psstLab = isSpace ? nil : PsstLabLoRaLinkModel(roomProxy: parameters.roomProxy)
+        psstCore = isSpace ? nil : PsstCoreRoomDetailsInfo(roomProxy: parameters.roomProxy)
         psstNoForward = isSpace ? nil : PsstNoForwardSync.makeSettingModel(roomProxy: parameters.roomProxy)
         psstRooms = isSpace ? nil : PsstRoomsDetailsModel(roomProxy: parameters.roomProxy, notificationSettings: parameters.notificationSettings)
         viewModel = RoomDetailsScreenViewModel(roomProxy: parameters.roomProxy,
@@ -121,7 +121,7 @@ final class RoomDetailsScreenCoordinator: CoordinatorProtocol {
         if isSpace {
             AnyView(SpaceSettingsScreen(context: viewModel.context))
         } else {
-            AnyView(RoomDetailsScreen(context: viewModel.context, psstPrivacy: psstPrivacy, psstLab: psstLab, psstNoForward: psstNoForward, psstRooms: psstRooms))
+            AnyView(RoomDetailsScreen(context: viewModel.context, psstPrivacy: psstPrivacy, psstCore: psstCore, psstNoForward: psstNoForward, psstRooms: psstRooms))
         }
     }
 }

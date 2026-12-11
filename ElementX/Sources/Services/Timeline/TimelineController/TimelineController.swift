@@ -11,6 +11,8 @@ import Foundation
 import IntentsUI
 import MatrixRustSDK
 import PsstContacts
+import PsstCoreKit
+import PsstCoreUI
 import UIKit
 
 class TimelineController: TimelineControllerProtocol {
@@ -65,6 +67,12 @@ class TimelineController: TimelineControllerProtocol {
         
         activeTimeline = timelineProxy
         activeTimelineItemProvider = liveTimelineItemProvider
+        
+        // PSST (LORA-CORE): an opened encrypted DM gets the LoRa card if it doesn't have the current one.
+        if timelineProxy.timelineItemProvider.kind == .live {
+            let psstRoomID = roomProxy.id
+            Task { await PsstCore.session.roomOpened(roomID: psstRoomID) }
+        }
         
         // No need for a detached timeline when the live one has already loaded the event.
         guard let initialFocussedEventID, !liveTimelineItemProvider.containsEvent(initialFocussedEventID) else {
@@ -512,6 +520,7 @@ class TimelineController: TimelineControllerProtocol {
         
         let contentSizeChangePublisher = NotificationCenter.default.publisher(for: UIContentSizeCategory.didChangeNotification)
             .merge(with: NotificationCenter.default.publisher(for: PsstNicknameStore.didChangeNotification)) // PSST (L2-F): rebuild with custom names (posted on main)
+            .merge(with: NotificationCenter.default.publisher(for: PsstCoreSession.didChangeNotification)) // PSST (LORA-CORE): LoRa messages / links changed (posted on main)
         let timelineUpdates = activeTimelineItemProvider.updatePublisher.merge(with: contentSizeChangePublisher.compactMap { [weak self] _ in
             guard let activeTimelineProvider = self?.activeTimelineItemProvider else {
                 return nil
@@ -578,6 +587,14 @@ class TimelineController: TimelineControllerProtocol {
             
             return newTimelineItems
         }.value
+        
+        // PSST (LORA-CORE): cards / channel shares of this room go to the LoRa session; LoRa messages are interleaved.
+        if activeTimelineItemProvider.kind == .live {
+            PsstCoreTimeline.observe(itemProxies, roomID: psstRoomID, ownUserID: psstAccountID,
+                                     isEncrypted: roomProxy.infoPublisher.value.isEncrypted)
+            newTimelineItems = PsstCoreTimeline.merge(newTimelineItems, roomID: psstRoomID, ownUserID: psstAccountID,
+                                                      isStartOfRoomLoaded: paginationState.backward == .endReached)
+        }
         
         // Check if we need to add anything to the top of the timeline.
         switch paginationState.backward {

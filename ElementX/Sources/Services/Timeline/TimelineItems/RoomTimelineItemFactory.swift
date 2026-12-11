@@ -7,6 +7,7 @@
 //
 
 import MatrixRustSDK
+import PsstCoreKit
 import PsstOrganize
 import PsstPTT
 import UIKit
@@ -229,9 +230,6 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                        _ messageContent: MessageContent,
                                        _ textMessageContent: TextMessageContent,
                                        _ isOutgoing: Bool) -> RoomTimelineItemProtocol {
-        // PSST (L1): psst lab picks up LoRa cards (Prepojiť s LoRa) from chat messages
-        PsstLabMatrixBridge.observe(body: textMessageContent.body, sender: eventItemProxy.sender.id,
-                                    isOutgoing: isOutgoing, timestamp: eventItemProxy.timestamp)
         var item = TextRoomTimelineItem(id: eventItemProxy.id,
                              timestamp: eventItemProxy.timestamp,
                              isOutgoing: isOutgoing,
@@ -380,8 +378,12 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                          _ messageContent: MessageContent,
                                          _ noticeMessageContent: NoticeMessageContent,
                                          _ isOutgoing: Bool) -> RoomTimelineItemProtocol {
-        PsstLabMatrixBridge.observe(body: noticeMessageContent.body, sender: eventItemProxy.sender.id,
-                                    isOutgoing: isOutgoing, timestamp: eventItemProxy.timestamp) // PSST (L1)
+        // PSST (LORA-CORE): a LoRa card / channel share is one compact system line, not a bubble (accepted by
+        // TimelineController → PsstCoreTimeline, which knows the room).
+        if PsstCoreTimelineEvent.mayBePsstCore(body: noticeMessageContent.body),
+           let psstCoreEvent = PsstCoreTimelineEvent.parse(eventJSON: eventItemProxy.debugInfo.originalJSON) {
+            return buildStateTimelineItem(for: eventItemProxy, text: psstCoreEvent.timelineText, isOutgoing: isOutgoing)
+        }
         return NoticeRoomTimelineItem(id: eventItemProxy.id,
                                timestamp: eventItemProxy.timestamp,
                                isOutgoing: isOutgoing,

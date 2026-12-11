@@ -10,6 +10,7 @@ import Combine
 import Compound
 import MatrixRustSDK
 import PsstContent
+import PsstCoreUI
 import SwiftUI
 import WysiwygComposer
 
@@ -62,16 +63,24 @@ struct ComposerToolbar: View {
         }
         .readFrame($frame)
         .safeAreaInset(edge: .top) {
-            if !context.viewState.isRoomEncrypted {
-                Label {
-                    Text(L10n.commonNotEncrypted)
-                        .font(.compound.bodySM)
-                        .foregroundStyle(.compound.textSecondary)
-                } icon: {
-                    CompoundIcon(\.lockOff, size: .xSmall, relativeTo: .compound.bodyMD)
-                        .foregroundStyle(.compound.iconInfoPrimary)
+            VStack(spacing: 0) {
+                if !context.viewState.isRoomEncrypted {
+                    Label {
+                        Text(L10n.commonNotEncrypted)
+                            .font(.compound.bodySM)
+                            .foregroundStyle(.compound.textSecondary)
+                    } icon: {
+                        CompoundIcon(\.lockOff, size: .xSmall, relativeTo: .compound.bodyMD)
+                            .foregroundStyle(.compound.iconInfoPrimary)
+                    }
+                    .padding(4.0)
                 }
-                .padding(4.0)
+                // PSST (LORA-CORE): „📡 Len LoRa“ / offline offer, bytes left, resend (empty without a LoRa link).
+                if let psstRoomID = context.viewState.psstRoomID {
+                    PsstCoreComposerBar(session: PsstCore.session, roomID: psstRoomID, text: psstComposerText) {
+                        context.send(viewAction: .sendMessage)
+                    }
+                }
             }
         }
         .overlay(alignment: .bottom) {
@@ -84,6 +93,11 @@ struct ComposerToolbar: View {
         }
         .disabled(!context.viewState.canSend)
         .alert(item: $context.alertInfo)
+    }
+    
+    /// PSST (LORA-CORE): the text as it would be sent (for the LoRa byte counter).
+    private var psstComposerText: String {
+        context.composerFormattingEnabled ? context.viewState.wysiwygViewModel.content.markdown : context.plainComposerText.string
     }
     
     private var suggestionView: some View {

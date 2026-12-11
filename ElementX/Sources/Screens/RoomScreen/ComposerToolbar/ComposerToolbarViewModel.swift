@@ -10,6 +10,8 @@ import Combine
 import Foundation
 import GameKit
 import MatrixRustSDK
+import PsstCoreKit
+import PsstCoreUI
 import SwiftUI
 import WysiwygComposer
 
@@ -83,6 +85,8 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
                                                               isLocationSharingEnabled: userSettings.account.mapTilerConfiguration.publisher.value.isEnabled,
                                                               bindings: .init()),
                    mediaProvider: mediaProvider)
+        
+        state.psstRoomID = roomProxy.id // PSST (LORA-CORE)
         
         state.keyCommands = [
             .enter { [weak self] in
@@ -213,6 +217,11 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
                     return
                 }
                 
+                // PSST (LORA-CORE): offline in a room with a LoRa link, or „Len LoRa“ → the text goes over LoRa.
+                if !state.composerMode.isEdit, psstCoreSendIfNeeded() {
+                    return
+                }
+                
                 if context.composerFormattingEnabled {
                     actionsSubject.send(.sendMessage(plain: wysiwygViewModel.content.markdown,
                                                      html: wysiwygViewModel.content.html,
@@ -233,9 +242,11 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
         case .cancelEdit:
             cancelEdit()
         case .attach(let attachment):
+            if psstCoreBlocksNonText() { return } // PSST (LORA-CORE)
             state.bindings.composerFocused = false
             actionsSubject.send(.attach(attachment))
         case .handlePasteOrDrop(let providers):
+            if psstCoreBlocksNonText() { return } // PSST (LORA-CORE)
             actionsSubject.send(.handlePasteOrDrop(providers: providers))
         case .enableTextFormatting:
             state.bindings.composerFormattingEnabled = true
@@ -477,6 +488,38 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
         return .init(text: attributedString.string, mentionedUserIDs: userIDs, containsAtRoomMention: containsAtRoom)
     }
     
+    // MARK: - PSST (LORA-CORE)
+    
+    /// Sends the composer's text over LoRa when the room needs it (offline + link, or „Len LoRa“); true when the
+    /// text was handled here (sent, or kept with an alert when it can't go out over LoRa).
+    private func psstCoreSendIfNeeded() -> Bool {
+        let text = currentContent.plain
+        switch PsstCore.session.sendDecision(text: text, roomID: roomProxy.id) {
+        case .matrix:
+            return false
+        case .lora:
+            if PsstCore.session.send(text: text, roomID: roomProxy.id) {
+                process(timelineAction: .clear)
+            } else {
+                psstCoreAlert(PsstCoreL10n.tr("lora_unavailable"))
+            }
+        case .tooLong(let message), .unavailable(let message):
+            psstCoreAlert(message)
+        }
+        return true
+    }
+    
+    /// „Len LoRa“: attachments and voice messages are off (they would go over the internet).
+    private func psstCoreBlocksNonText() -> Bool {
+        guard PsstCore.session.isLoRaOnly(roomID: roomProxy.id) else { return false }
+        psstCoreAlert(PsstCoreL10n.tr("lora_only_text_only"))
+        return true
+    }
+    
+    private func psstCoreAlert(_ message: String) {
+        state.bindings.alertInfo = AlertInfo(id: UUID(), title: PsstCoreL10n.tr("title"), message: message)
+    }
+    
     private func sendPlainComposerText() {
         let plainComposerContent = plainComposerContent
         actionsSubject.send(.sendMessage(plain: plainComposerContent.text, html: nil,
@@ -497,6 +540,7 @@ final class ComposerToolbarViewModel: ComposerToolbarViewModelType, ComposerTool
     private func processVoiceMessageAction(_ action: ComposerToolbarVoiceMessageAction) {
         switch action {
         case .startRecording:
+            if psstCoreBlocksNonText() { return } // PSST (LORA-CORE)
             state.bindings.composerFormattingEnabled = false
             actionsSubject.send(.voiceMessage(.startRecording))
         case .stopRecording:

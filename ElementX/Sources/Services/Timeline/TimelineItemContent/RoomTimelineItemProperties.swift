@@ -28,4 +28,7 @@ nonisolated struct RoomTimelineItemProperties: Hashable {
     var encryptionAuthenticity: EncryptionAuthenticity?
     /// Information about the forwarder of the keys used to decrypt this message.
     var encryptionForwarder: TimelineItemKeyForwarder?
+    /// PSST (LORA-CORE): "📡 LoRa · <status>" on LoRa messages, "🌐 Internet" on Matrix messages of rooms with a
+    /// LoRa link; shown before the time in the timestamp row. nil elsewhere.
+    var psstTransportLabel: String?
 }

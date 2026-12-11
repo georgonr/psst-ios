@@ -8,6 +8,7 @@
 
 import Combine
 import Compound
+import PsstCoreUI
 import PsstOrganize
 import Sentry
 import SwiftUI
@@ -49,8 +50,8 @@ struct HomeScreen: View {
             }
             .onAppear {
                 context.send(viewAction: .screenAppeared)
-                PsstLabLoRaRouter.update(profile: context.viewState.userProfile)
             }
+            .psstCoreMigrationAlert(session: PsstCore.session) // PSST (LORA-CORE): one-time notice after Meshtastic
     }
     
     // MARK: - Private

@@ -2,7 +2,7 @@
 // PSST (L2-D): psst lab tools glue — scheduled / repeating messages, GIFs, local message search.
 // All logic, models and screens live in Components/PsstTools (tested with `swift test`); this file only connects
 // them to the session (send path, access token, room encryption state), the navigation (sheets on the chats split
-// coordinator, like PsstLabLoRaRouter) and the timeline (search indexing). See DECISIONS.md L2-D…, LAB-TELEGRAM.md.
+// coordinator, like Element's room directory search) and the timeline (search indexing). See DECISIONS.md L2-D…, LAB-TELEGRAM.md.
 //
 
 import Combine

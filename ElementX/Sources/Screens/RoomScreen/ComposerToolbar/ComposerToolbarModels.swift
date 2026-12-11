@@ -92,6 +92,9 @@ struct ComposerToolbarViewState: BindableState {
     
     var bindings: ComposerToolbarViewStateBindings
     
+    /// PSST (LORA-CORE): the room, for the LoRa bar above the composer.
+    var psstRoomID: String?
+    
     var isUploading: Bool {
         switch composerMode {
         case .previewVoiceMessage(_, _, let isUploading):

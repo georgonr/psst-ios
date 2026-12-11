@@ -82,9 +82,9 @@ packages:
     path: compound-ios
   BuildExtensions:
     path: Components/BuildExtensions
-  # PSST (D99): LoRa / Meshtastic layer and UI (shared with the psst lab test app)
-  PsstLab:
-    path: Components/PsstLab
+  # PSST (LORA-CORE): LoRa over psstCore (MeshCore companion protocol, BLE) — logic + UI, tested with `swift test`
+  PsstCore:
+    path: Components/PsstCore
   # PSST (D111): psst links (https://psst.pro/u/…, /r/…) — builder and parser, tested with `swift test`
   PsstLinks:
     path: Components/PsstLinks

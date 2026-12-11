@@ -101,6 +101,9 @@ nonisolated extension EventBasedTimelineItemProtocol {
         if properties.isEdited {
             start = "\(L10n.commonEditedSuffix) "
         }
+        if let psstTransportLabel = properties.psstTransportLabel { // PSST (LORA-CORE)
+            start = "\(psstTransportLabel) · " + start
+        }
         return start + timestamp.formattedTime()
     }
     

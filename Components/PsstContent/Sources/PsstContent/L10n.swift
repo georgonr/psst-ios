@@ -7,7 +7,7 @@ public var psstContentAppName: String {
 }
 
 /// Localized text; `{app}` is replaced by the app name, `%1$@`… by the arguments (any value, via String(describing:)).
-/// Named differently from PsstMesh's `psstTr` so the app can import both modules.
+/// Named `psstContentTr` (not a generic `psstTr`) so the app can import several psst modules without clashes.
 public func psstContentTr(_ key: String, _ args: Any...) -> String {
     let format = Bundle.module.localizedString(forKey: key, value: nil, table: nil)
         .replacingOccurrences(of: "{app}", with: psstContentAppName)

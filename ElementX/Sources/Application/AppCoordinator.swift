@@ -787,6 +787,7 @@ class AppCoordinator: AppCoordinatorProtocol, NotificationManagerDelegate, Secur
             
             // Regardless of the result, clear user data
             userSessionManager.remove(userID: userSession.clientProxy.userID)
+            PsstCoreBridge.accountRemoved(userID: userSession.clientProxy.userID) // PSST (LORA-CORE): LoRa state of the account
             tearDownUserSession()
             
             // Signed in accounts that aren't live yet still count.

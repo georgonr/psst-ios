@@ -12,7 +12,7 @@ public enum PsstHomeTab: String, CaseIterable, Sendable {
     case walkie
     case lora
 
-    /// The tabs of the bottom bar, in order. LoRa (psst lab, Meshtastic over Bluetooth) has no feature flag: it is
+    /// The tabs of the bottom bar, in order. LoRa (psstCore over Bluetooth) has no feature flag: it is
     /// always available, so the bar always has four items.
     public static func bar(showsLoRa: Bool = true) -> [PsstHomeTab] {
         allCases.filter { $0 != .lora || showsLoRa }

@@ -15,8 +15,8 @@ struct RoomDetailsScreen: View {
     @Bindable var context: RoomDetailsScreenViewModel.Context
     /// PSST (D95, D96): disappearing messages and screen protection.
     var psstPrivacy: PsstRoomPrivacySettingsModel?
-    /// PSST (L1): psst lab — LoRa link with the DM contact.
-    var psstLab: PsstLabLoRaLinkModel?
+    /// PSST (LORA-CORE): LoRa (psstCore) of this room.
+    var psstCore: PsstCoreRoomDetailsInfo?
     /// PSST (L2-B): no forwarding / saving (admins change it, everybody sees it).
     var psstNoForward: PsstNoForwardSettingModel?
     /// PSST (L2-A): psst lab — channel info (members, link, mute) and the topics toggle.
@@ -56,8 +56,8 @@ struct RoomDetailsScreen: View {
                 PsstWalkieProfileSection(userID: recipient.id)
             }
             
-            if let psstLab, let recipient = context.viewState.dmRecipientInfo?.member {
-                PsstLabLoRaSection(model: psstLab, recipientID: recipient.id)
+            if let psstCore {
+                PsstCoreRoomDetailsSection(info: psstCore)
             }
             
             if let psstRooms {

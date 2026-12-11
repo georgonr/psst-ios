@@ -36,6 +36,11 @@ struct TimelineItemMenuActionProvider {
             return nil
         }
         
+        if case .virtual = timelineItem.id {
+            // PSST (LORA-CORE): LoRa messages interleaved in the timeline aren't Matrix events (no reply, react, …).
+            return nil
+        }
+        
         if timelineItem is EncryptedRoomTimelineItem {
             return makeEncryptedItemActions()
         }

@@ -17,14 +17,13 @@
 // Where the names apply (hooks, each marked "PSST (L2-F)"): RoomSummaryProvider (DM names in the list, list search),
 // RoomInfoProxy.displayName (room header, details, call screen, CallKit caller name), TimelineItemSender (timeline,
 // replies, threads, last message in the list, search index), RoomMemberProxy (member lists, member details, mention
-// suggestions), LabMeshModel (LoRa titles and the local LoRa notification).
+// suggestions), PsstCoreBridge (LoRa sender names and the local LoRa notification, PSST (LORA-CORE)).
 //
 
 import Combine
 import Foundation
 import MatrixRustSDK
 import PsstContacts
-import PsstLabUI
 import PsstTools
 import SwiftUI
 import UIKit
@@ -49,8 +48,6 @@ final class PsstContactsSession {
         let backend = PsstContactsBackend(clientProxy: clientProxy)
         self.backend = backend
         sync.attach(backend)
-
-        LabMeshModel.shared.matrixNameOverride = { PsstNicknameStore.shared.nickname(for: $0) }
 
         // Retry (keys arriving on a fresh device, offline edits) every minute and on returning to the foreground.
         Timer.publish(every: 60, on: .main, in: .common)

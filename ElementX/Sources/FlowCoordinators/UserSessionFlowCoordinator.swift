@@ -50,8 +50,8 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
     private let walkieTabStackCoordinator: NavigationStackCoordinator
     private let walkieTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails
     
-    /// PSST (R-2701-IOS C): the „LoRa“ tab (psst lab, Meshtastic), formerly the antenna button of the chat list.
-    private let loraTabCoordinator: PsstLabLoRaTabCoordinator
+    /// PSST (R-2701-IOS C, LORA-CORE): the „LoRa“ tab (psstCore over Bluetooth), formerly the antenna button of the chat list.
+    private let loraTabCoordinator: PsstCoreLoRaTabCoordinator
     private let loraTabDetails: NavigationTabCoordinator<HomeTab>.TabDetails
     
     private let searchScreenCoordinator: SearchScreenCoordinator?
@@ -135,7 +135,7 @@ class UserSessionFlowCoordinator: FlowCoordinatorProtocol {
         walkieTabDetails.psstSystemImage = PsstHomeTab.walkie.systemImage
         
         // PSST (R-2701-IOS C): LoRa has no feature flag, so the tab is always there.
-        loraTabCoordinator = PsstLabLoRaTabCoordinator()
+        loraTabCoordinator = PsstCoreLoRaTabCoordinator() // PSST (LORA-CORE)
         loraTabDetails = .init(tag: HomeTab.lora,
                                title: PsstHomeTab.lora.title,
                                icon: \.chat,
