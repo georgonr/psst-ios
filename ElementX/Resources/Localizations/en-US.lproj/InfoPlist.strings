@@ -3,5 +3,5 @@
 "NSLocationWhenInUseUsageDescription" = "psst uses your location only when you share it in a chat yourself, once or as live sharing. It is sent only to the people in that chat, end-to-end encrypted (public channels are not encrypted).";
 "NSMicrophoneUsageDescription" = "psst needs microphone access so you can record and send voice messages, for calls and for the walkie-talkie.";
 "NSPhotoLibraryAddUsageDescription" = "This lets you save images and videos to your photo library.";
-"NSBluetoothAlwaysUsageDescription" = "psst uses Bluetooth only when you open LoRa, to connect to your own Meshtastic LoRa radio and send and receive LoRa messages. It does not track other devices or your location.";
+"NSBluetoothAlwaysUsageDescription" = "psst connects to your psstCore (LoRa) device to send messages without the internet.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "psst uses your location only while you share it in a chat yourself. Live sharing you start keeps running in the background until its set time ends or you stop it, so the people in the chat keep seeing where you are. It is sent only to them, end-to-end encrypted (public channels are not encrypted).";

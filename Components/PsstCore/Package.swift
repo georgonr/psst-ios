@@ -1,0 +1,28 @@
+// swift-tools-version: 6.0
+// PSST (LORA-CORE): psst LoRa over psstCore radios — the MeshCore companion protocol over Bluetooth LE.
+// Spec: lora-work/SPEC.md (shared with Android, formats byte for byte). Radio ground truth: the psstCore firmware
+// (fork of MeshCore v1.19.0), examples/companion_radio/MyMesh.cpp.
+//
+// Modules
+//   PsstCoreKit  Foundation only (+ Combine for the session): frame codec, client (request queue, handshake, pushes),
+//                Slovak preset, battery, channels (public / #hashtag / private, slot choice), the Matrix card and
+//                channel events and their acceptance rules, routing, local storage per account, migration from
+//                Meshtastic, texts. Everything is tested with `swift test` on the Mac.
+//   PsstCoreUI   CoreBluetooth transport (Nordic UART service) and the SwiftUI views (LoRa tab, room section,
+//                composer bar, migration alert). The app target only adapts the Matrix SDK to PsstCoreMatrixBridge.
+import PackageDescription
+
+let package = Package(
+    name: "PsstCore",
+    defaultLocalization: "en",
+    platforms: [.iOS("18.5"), .macOS(.v14)],
+    products: [
+        .library(name: "PsstCoreKit", targets: ["PsstCoreKit"]),
+        .library(name: "PsstCoreUI", targets: ["PsstCoreUI"])
+    ],
+    targets: [
+        .target(name: "PsstCoreKit", resources: [.process("Resources")]),
+        .target(name: "PsstCoreUI", dependencies: ["PsstCoreKit"]),
+        .testTarget(name: "PsstCoreKitTests", dependencies: ["PsstCoreKit", "PsstCoreUI"])
+    ]
+)

@@ -3,5 +3,5 @@
 "NSLocationWhenInUseUsageDescription" = "psst použije vašu polohu, len keď ju sami zdieľate v rozhovore, jednorazovo alebo ako živé zdieľanie. Pošle sa len účastníkom rozhovoru, šifrovane end-to-end (verejné kanály nie sú šifrované).";
 "NSMicrophoneUsageDescription" = "psst potrebuje prístup k mikrofónu, aby ste mohli nahrávať a posielať hlasové správy, na hovory a na vysielačku.";
 "NSPhotoLibraryAddUsageDescription" = "Toto vám umožní ukladať obrázky a videá do vašej knižnice fotografií.";
-"NSBluetoothAlwaysUsageDescription" = "psst používa Bluetooth, len keď otvoríte LoRa, na spojenie s vaším vlastným LoRa rádiom Meshtastic a na posielanie a prijímanie LoRa správ. Nesleduje iné zariadenia ani vašu polohu.";
+"NSBluetoothAlwaysUsageDescription" = "psst sa pripája k vášmu zariadeniu psstCore (LoRa), aby mohol posielať správy bez internetu.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "psst použije vašu polohu, len kým ju sami zdieľate v rozhovore. Živé zdieľanie, ktoré spustíte, beží aj na pozadí, kým neuplynie nastavený čas alebo ho nezastavíte, aby účastníci rozhovoru stále videli, kde ste. Poloha sa pošle len im, šifrovane end-to-end (verejné kanály nie sú šifrované).";
