@@ -76,6 +76,41 @@ nonisolated class NotificationHandler {
         }
     }
     
+    /// PSST (R-2701-IOS2): „X ťa volá na vysielačku“ — the server's push to a member who hasn't joined the walkie-talkie
+    /// on this iPhone when somebody takes the floor. There is no event to fetch (the event ID is a placeholder): the
+    /// notification is built from the push (`psst_ptt_invite`); the app connects the walkie-talkie on „Pripojiť“ or a tap.
+    func processPsstWalkieInvite(pttRoomID: String, senderID: String?) async {
+        MXLog.info("\(tag) Walkie-talkie invite in room: \(pttRoomID)")
+        
+        guard userSettings.account.enableNotifications else {
+            MXLog.error("\(tag) Received a walkie-talkie invite for an account with notifications off, discarding.")
+            discardNotification()
+            return
+        }
+        
+        var senderName: String?
+        if let senderID {
+            senderName = await userSession.psstDisplayName(of: senderID, roomID: pttRoomID)
+            if senderName == nil {
+                let withoutSigil = senderID.hasPrefix("@") ? String(senderID.dropFirst()) : senderID
+                senderName = withoutSigil.split(separator: ":", maxSplits: 1).first.map(String.init)
+            }
+        }
+        let name = senderName ?? PsstL10n.tr("psst_walkie_invite_someone")
+        let receiverID = userSession.psstUserID
+        
+        notificationContent.title = name
+        notificationContent.subtitle = ""
+        notificationContent.body = PsstL10n.tr("psst_walkie_invite_body", name)
+        notificationContent.categoryIdentifier = NotificationConstants.Category.psstWalkieInvite
+        notificationContent.threadIdentifier = "\(receiverID)\(pttRoomID)".replacingOccurrences(of: "@", with: "")
+        notificationContent.receiverID = receiverID
+        notificationContent.roomID = pttRoomID
+        notificationContent.sound = userSettings.account.notificationSound
+        
+        deliverNotification()
+    }
+    
     func handleTimeExpiration() {
         // Called just before the extension will be terminated by the system.
         // Use this as an opportunity to deliver your "best attempt" at modified content

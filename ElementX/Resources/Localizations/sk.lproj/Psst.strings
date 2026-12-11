@@ -96,3 +96,8 @@
 "psst_calldiag_copy" = "Kopírovať ako text";
 "psst_calldiag_copied" = "Skopírované";
 "psst_calldiag_clear" = "Vymazať záznam";
+
+/* PSST (R-2701-IOS2): walkie-talkie invite notification */
+"psst_walkie_invite_body" = "%@ ťa volá na vysielačku";
+"psst_walkie_invite_join" = "Pripojiť";
+"psst_walkie_invite_someone" = "Niekto";

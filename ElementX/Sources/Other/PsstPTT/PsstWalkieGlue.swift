@@ -143,6 +143,9 @@ final class PsstWalkieDirectory {
     private var cancellables = Set<AnyCancellable>()
     private var refreshTask: Task<Void, Never>?
     private static let staleAfter: TimeInterval = 10 * 60
+    /// PSST (R-2701-IOS2): parent room ID → the people who have its walkie-talkie joined on an iPhone (the server's
+    /// `/_psst/ptt/members`), refreshed while the tab is visible.
+    private var registeredUserIDs: [String: [String]] = [:]
 
     private init() {
         listModel.displayName = { PsstPTTWalkieTalkie.displayName(of: $0) }
@@ -178,6 +181,7 @@ final class PsstWalkieDirectory {
         monitors.values.forEach { $0.stop() }
         monitors = [:]
         info = [:]
+        registeredUserIDs = [:]
         clientProxy = nil
     }
 
@@ -219,9 +223,89 @@ final class PsstWalkieDirectory {
         listModel.rows.filter { !$0.isInvite }.map { PsstWalkieRoomRef(id: $0.roomID, name: $0.name) }
     }
 
-    /// Connected people of a room whose PTT room this device has joined (nil = unknown).
+    /// Connected people of a room: its live call (when this device has joined the PTT room) and the people who have
+    /// it joined on an iPhone (nil = unknown).
     func connectedUserIDs(of roomID: String) -> [String]? {
-        monitors[roomID]?.participants
+        PsstWalkieList.mergeConnected(live: monitors[roomID]?.participants, registered: registeredUserIDs[roomID])
+    }
+
+    /// PSST (R-2701-IOS2): the parent room of a PTT room, from the known parent states.
+    func parentRoomID(ofPTTRoom pttRoomID: String) -> String? {
+        var pairs: [String: String] = [:]
+        for (roomID, entry) in info {
+            if let activeRoomID = PsstPTTParentState(json: entry.parentJSON)?.activeRoomID {
+                pairs[roomID] = activeRoomID
+            }
+        }
+        return PsstWalkieList.parentRoomID(ofPTTRoom: pttRoomID, pairs: pairs)
+    }
+
+    // MARK: PSST (R-2701-IOS2): who has a walkie-talkie joined
+
+    /// While the tab is visible (`.task` of the list): asks the server every 20 s who has the listed walkie-talkies
+    /// joined on an iPhone.
+    func pollRegisteredMembers() async {
+        while !Task.isCancelled {
+            await refreshRegisteredMembers()
+            let pause: Duration = listModel.rows.isEmpty ? .seconds(2) : .seconds(20)
+            try? await Task.sleep(for: pause)
+        }
+    }
+
+    private nonisolated enum MembersFetch: Sendable {
+        case connected([String])
+        /// 403 / 404: not a member any more, or not a walkie-talkie room.
+        case unavailable
+        case failed
+    }
+
+    private func refreshRegisteredMembers() async {
+        guard let clientProxy, let session = PsstPTTService.serverSession(userID: clientProxy.userID) else { return }
+        var rooms: [(parentRoomID: String, pttRoomID: String)] = []
+        for row in listModel.rows where !row.isInvite {
+            if let pttRoomID = row.parent?.activeRoomID {
+                rooms.append((parentRoomID: row.roomID, pttRoomID: pttRoomID))
+            }
+        }
+        var updated: [String: [String]] = [:]
+        for room in rooms {
+            guard !Task.isCancelled else { return }
+            guard let request = PsstPTTServerRequests.members(session, roomID: room.pttRoomID) else { continue }
+            switch await Self.fetchMembers(request) {
+            case .connected(let userIDs):
+                updated[room.parentRoomID] = userIDs
+            case .unavailable:
+                break
+            case .failed:
+                // Offline: keep what is known.
+                if let known = registeredUserIDs[room.parentRoomID] {
+                    updated[room.parentRoomID] = known
+                }
+            }
+        }
+        guard self.clientProxy === clientProxy, updated != registeredUserIDs else { return }
+        registeredUserIDs = updated
+        rebuild()
+    }
+
+    private nonisolated static func fetchMembers(_ request: URLRequest) async -> MembersFetch {
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            switch status {
+            case 200:
+                guard let userIDs = PsstPTTServerRequests.connectedUserIDs(ofMembersResponse: data) else { return .failed }
+                return .connected(userIDs)
+            case 403, 404:
+                return .unavailable
+            default:
+                MXLog.info("PSST walkie: members answered HTTP \(status)")
+                return .failed
+            }
+        } catch {
+            MXLog.info("PSST walkie: members failed: \(error.localizedDescription)")
+            return .failed
+        }
     }
 
     // MARK: Updates
@@ -345,6 +429,10 @@ final class PsstWalkieDirectory {
             } else if let monitor = monitors[summary.id] {
                 input.connectedUserIDs = monitor.participants
                 input.speakerUserID = monitor.speakerUserID
+            }
+            // PSST (R-2701-IOS2): plus the people who have the walkie-talkie joined on an iPhone.
+            if !isInvite {
+                input.connectedUserIDs = PsstWalkieList.mergeConnected(live: input.connectedUserIDs, registered: registeredUserIDs[summary.id])
             }
             if input.isListed {
                 listed.insert(summary.id)
@@ -581,6 +669,8 @@ private struct PsstWalkieListScreen: View {
         }
         .onAppear { PsstWalkieDirectory.shared.refresh(force: true) }
         .refreshable { PsstWalkieDirectory.shared.refresh(force: true) }
+        // PSST (R-2701-IOS2): who has each walkie-talkie joined, every 20 s while the list is visible.
+        .task { await PsstWalkieDirectory.shared.pollRegisteredMembers() }
     }
 }
 
@@ -872,5 +962,72 @@ struct PsstWalkieProfileSection: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - PSST (R-2701-IOS2): „X ťa volá na vysielačku“
+
+/// „Pripojiť“ (or a tap) on a walkie-talkie invite notification: connects the walkie-talkie of the invite's PTT room
+/// and shows its screen. The action is a foreground one, so the push-to-talk channel is joined in response to the
+/// user's action (Apple requires that for requestJoinChannel).
+@MainActor
+enum PsstWalkieInviteHandler {
+    private static var task: Task<Void, Never>?
+
+    static func accept(pttRoomID: String, receiverID: String?) {
+        MXLog.info("PSST walkie: invite accepted for \(pttRoomID)")
+        task?.cancel()
+        task = Task {
+            await connect(pttRoomID: pttRoomID, receiverID: receiverID)
+        }
+    }
+
+    private static func connect(pttRoomID: String, receiverID: String?) async {
+        // At a cold launch the session registers a moment after the app opens.
+        var attempts = 0
+        while PsstPTTService.shared.userSession == nil, attempts < 60 {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            attempts += 1
+        }
+        guard let userSession = PsstPTTService.shared.userSession else {
+            MXLog.error("PSST walkie: no session for the invite")
+            return
+        }
+        if let receiverID, receiverID != userSession.clientProxy.userID {
+            MXLog.warning("PSST walkie: the invite is for another account")
+            return
+        }
+        guard let parentRoomID = await parentRoomID(ofPTTRoom: pttRoomID, userSession: userSession) else {
+            MXLog.error("PSST walkie: the parent room of \(pttRoomID) is unknown")
+            return
+        }
+        guard !Task.isCancelled else { return }
+        let parentName = userSession.clientProxy.roomSummaryForIdentifier(parentRoomID)?.name ?? pttTr("ptt_title")
+        PsstPTTRoomRegistry.shared.markPTTRoom(pttRoomID, parentRoomID: parentRoomID)
+        PsstWalkieRouter.shared.openRoom(parentRoomID)
+        await PsstPTTService.shared.connect(pttRoomID: pttRoomID, parentRoomID: parentRoomID, parentName: parentName)
+    }
+
+    /// Known pairs first (this device's registry, the tab's directory), then the PTT room's own state (local when the
+    /// room is joined, else from the server).
+    private static func parentRoomID(ofPTTRoom pttRoomID: String, userSession: UserSessionProtocol) async -> String? {
+        if let known = PsstWalkieList.parentRoomID(ofPTTRoom: pttRoomID, pairs: PsstPTTRoomRegistry.shared.parentPairs()) {
+            return known
+        }
+        if let known = PsstWalkieDirectory.shared.parentRoomID(ofPTTRoom: pttRoomID) {
+            return known
+        }
+        if let backend = PsstPTTService.shared.backend,
+           let state = PsstPTTRoomState(json: await backend.readState(roomID: pttRoomID, eventType: PsstPTTEventType.room)) {
+            return state.parentRoomID
+        }
+        if case .content(let json) = await PsstStateFetcher.shared.fetch(userID: userSession.clientProxy.userID,
+                                                                         roomID: pttRoomID,
+                                                                         eventType: PsstPTTEventType.room),
+           let state = PsstPTTRoomState(json: json) {
+            return state.parentRoomID
+        }
+        return nil
     }
 }

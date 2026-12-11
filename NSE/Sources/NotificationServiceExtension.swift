@@ -188,7 +188,13 @@ actor NotificationServiceExtensionActor {
             ExtensionLogger.logMemory(with: tag)
             MXLog.info("\(tag) Configured user session")
             
-            await notificationHandler?.processEvent(eventID, roomID: roomID)
+            // PSST (R-2701-IOS2): a walkie-talkie invite has no event to resolve.
+            if let invite = request.content.userInfo[NotificationConstants.UserInfoKey.psstWalkieInvite] as? [String: Any],
+               let pttRoomID = invite["room_id"] as? String {
+                await notificationHandler?.processPsstWalkieInvite(pttRoomID: pttRoomID, senderID: invite["sender"] as? String)
+            } else {
+                await notificationHandler?.processEvent(eventID, roomID: roomID)
+            }
         } catch {
             MXLog.error("Failed creating user session with error: \(error)")
         }

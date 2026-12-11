@@ -83,7 +83,28 @@ public enum PsstWalkieList {
         if connected.isEmpty {
             return (pttTr("walkie_nobody_connected"), false)
         }
-        return (pttTr("walkie_connected_names", uniqueOrdered(connected).map(name).joined(separator: ", ")), false)
+        return (pttTr("walkie_connected_names", connectedNames(connected, name: name)), false)
+    }
+
+    /// PSST (R-2701-IOS2): „Jana, Peter, Eva +2“ — the first `limit` names, then how many more.
+    public static func connectedNames(_ userIDs: [String], name: (String) -> String, limit: Int = 3) -> String {
+        let unique = uniqueOrdered(userIDs)
+        let shown = unique.prefix(max(1, limit)).map(name).joined(separator: ", ")
+        let more = unique.count - min(unique.count, max(1, limit))
+        return more > 0 ? "\(shown) +\(more)" : shown
+    }
+
+    /// PSST (R-2701-IOS2): who is connected to a walkie-talkie — the people in its live call (`live`, from the RTC
+    /// memberships of a joined PTT room) and the people who have it joined on an iPhone (`registered`, from the
+    /// server's `/_psst/ptt/members`), live ones first. `nil` when neither is known.
+    public static func mergeConnected(live: [String]?, registered: [String]?) -> [String]? {
+        guard live != nil || registered != nil else { return nil }
+        return uniqueOrdered((live ?? []) + (registered ?? []))
+    }
+
+    /// PSST (R-2701-IOS2): the parent room of a PTT room from the known parent → PTT room pairs.
+    public static func parentRoomID(ofPTTRoom pttRoomID: String, pairs: [String: String]) -> String? {
+        pairs.filter { $0.value == pttRoomID }.keys.sorted().first
     }
 
     /// The marker without `eu.macet.psst.ptt` means "finish setup" (step 2 of the creation failed); only the creator /

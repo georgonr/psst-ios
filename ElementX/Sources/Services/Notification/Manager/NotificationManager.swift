@@ -49,7 +49,16 @@ final class NotificationManager: NSObject, NotificationManagerProtocol {
                                                     actions: [],
                                                     intentIdentifiers: [],
                                                     options: [])
-        notificationCenter.setNotificationCategories([messageCategory, inviteCategory])
+        // PSST (R-2701-IOS2): „X ťa volá na vysielačku“ with „Pripojiť“ (a foreground action: the push-to-talk channel is
+        // joined in response to the user's action, as Apple requires).
+        let psstWalkieJoinAction = UNNotificationAction(identifier: NotificationConstants.Action.psstWalkieJoin,
+                                                        title: PsstL10n.tr("psst_walkie_invite_join"),
+                                                        options: [.foreground])
+        let psstWalkieInviteCategory = UNNotificationCategory(identifier: NotificationConstants.Category.psstWalkieInvite,
+                                                              actions: [psstWalkieJoinAction],
+                                                              intentIdentifiers: [],
+                                                              options: [])
+        notificationCenter.setNotificationCategories([messageCategory, inviteCategory, psstWalkieInviteCategory])
         notificationCenter.delegate = self
         
         NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)
@@ -229,11 +238,28 @@ extension NotificationManager: UNUserNotificationCenterDelegate {
             await delegate?.handleInlineReply(self,
                                               content: response.notification.request.content,
                                               replyText: response.userText)
+        case NotificationConstants.Action.psstWalkieJoin:
+            psstAcceptWalkieInvite(response.notification.request.content)
         case UNNotificationDefaultActionIdentifier:
+            // PSST (R-2701-IOS2): a tap on a walkie-talkie invite connects it too (the push has no real event to show).
+            if response.notification.request.content.categoryIdentifier == NotificationConstants.Category.psstWalkieInvite {
+                psstAcceptWalkieInvite(response.notification.request.content)
+                return
+            }
             await delegate?.notificationTapped(content: response.notification.request.content)
         default:
             break
         }
+    }
+    
+    /// PSST (R-2701-IOS2): connects the walkie-talkie of the invite's PTT room (``PsstWalkieInviteHandler``).
+    private func psstAcceptWalkieInvite(_ content: UNNotificationContent) {
+        let invite = content.userInfo[NotificationConstants.UserInfoKey.psstWalkieInvite] as? [String: Any]
+        guard let pttRoomID = (invite?["room_id"] as? String) ?? content.roomID else {
+            MXLog.error("PSST walkie: invite notification without a room")
+            return
+        }
+        PsstWalkieInviteHandler.accept(pttRoomID: pttRoomID, receiverID: content.receiverID)
     }
 }
 

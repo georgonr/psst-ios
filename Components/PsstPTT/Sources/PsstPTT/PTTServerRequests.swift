@@ -40,6 +40,23 @@ public enum PsstPTTServerRequests {
                 body: PsstJSON.string(["room_id": roomID, "device_id": deviceID]))
     }
 
+    // MARK: PSST (R-2701-IOS2): who has the walkie-talkie joined
+
+    /// `POST /_psst/ptt/members` `{"room_id": <PTT room>}` → `{"connected": [user IDs with a registered push-to-talk
+    /// token]}` (403 not a member, 404 not a walkie-talkie room).
+    public static func members(_ session: PsstPTTServerSession, roomID: String) -> URLRequest? {
+        request(session, method: "POST", path: "/_psst/ptt/members", body: PsstJSON.string(["room_id": roomID]), timeout: 10)
+    }
+
+    /// The `connected` user IDs of a members response (`nil` when it isn't one).
+    public static func connectedUserIDs(ofMembersResponse data: Data) -> [String]? {
+        guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let connected = object["connected"] as? [Any] else {
+            return nil
+        }
+        return connected.compactMap { $0 as? String }.filter { $0.hasPrefix("@") }
+    }
+
     // MARK: PSST (R-2701-UX A0.3): walkie-talkie rooms
 
     /// `POST /createRoom` with a body of ``PsstWalkieCreateRequest/createRoomJSON`` (custom initial state the SDK can't send).

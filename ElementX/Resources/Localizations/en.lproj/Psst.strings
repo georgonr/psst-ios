@@ -96,3 +96,8 @@
 "psst_calldiag_copy" = "Copy as text";
 "psst_calldiag_copied" = "Copied";
 "psst_calldiag_clear" = "Clear the log";
+
+/* PSST (R-2701-IOS2): walkie-talkie invite notification */
+"psst_walkie_invite_body" = "%@ is calling you on the walkie-talkie";
+"psst_walkie_invite_join" = "Join";
+"psst_walkie_invite_someone" = "Someone";

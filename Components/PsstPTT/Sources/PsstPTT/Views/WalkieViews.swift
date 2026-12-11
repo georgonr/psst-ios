@@ -136,10 +136,19 @@ public struct PsstWalkieListView<Avatar: View>: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 } else if let subtitle = PsstWalkieList.subtitle(row, name: model.displayName) {
-                    Text(subtitle.text)
-                        .font(.subheadline.weight(subtitle.isHighlighted ? .semibold : .regular))
-                        .foregroundStyle(subtitle.isHighlighted ? Color.accentColor : .secondary)
-                        .lineLimit(1)
+                    HStack(spacing: 6) {
+                        // PSST (R-2701-IOS2): somebody has this walkie-talkie joined (live call or on an iPhone).
+                        if row.isAnyoneConnected {
+                            Circle()
+                                .fill(Color.green)
+                                .frame(width: 8, height: 8)
+                                .accessibilityHidden(true)
+                        }
+                        Text(subtitle.text)
+                            .font(.subheadline.weight(subtitle.isHighlighted ? .semibold : .regular))
+                            .foregroundStyle(subtitle.isHighlighted ? Color.accentColor : .secondary)
+                            .lineLimit(1)
+                    }
                 }
             }
             Spacer(minLength: 8)

@@ -113,6 +113,31 @@ final nonisolated class NSEUserSession: NSEUserSessionProtocol {
         }
     }
     
+    /// PSST (R-2701-IOS2): the account the notification is for.
+    var psstUserID: String {
+        userID
+    }
+    
+    /// PSST (R-2701-IOS2): the name of the sender of a walkie-talkie invite — the member name in the walkie-talkie
+    /// room when this device knows the room, else the profile's display name (a short wait at most).
+    func psstDisplayName(of senderID: String, roomID: String) async -> String? {
+        if let room = roomForIdentifier(roomID),
+           let memberName = try? await room.memberDisplayName(userId: senderID),
+           !memberName.isEmpty {
+            return memberName
+        }
+        let client = baseClient
+        let profileRunner = ExpiringTaskRunner<String?> {
+            try await client.getProfile(userId: senderID).displayName
+        }
+        do {
+            return try await profileRunner.run(timeout: .seconds(4))
+        } catch {
+            MXLog.warning("PSST walkie: the sender's profile isn't available: \(error)")
+            return nil
+        }
+    }
+    
     deinit {
         delegateHandle?.cancel()
     }
