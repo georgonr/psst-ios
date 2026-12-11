@@ -8,6 +8,7 @@
 
 import MatrixRustSDK
 import PsstOrganize
+import PsstPTT
 import UIKit
 import UniformTypeIdentifiers
 
@@ -208,7 +209,8 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         case .emote(content: let emoteMessageContent):
             return buildEmoteTimelineItem(for: eventItemProxy, messageLikeContent, messageContent, emoteMessageContent, isOutgoing)
         case .audio(let audioMessageContent):
-            if audioMessageContent.voice != nil {
+            // PSST (R-2701-IOS2): a walkie-talkie recording is always shown as a voice message with its icon.
+            if audioMessageContent.voice != nil || psstIsWalkieRecording(audioMessageContent, eventItemProxy: eventItemProxy) {
                 return buildVoiceTimelineItem(for: eventItemProxy, messageLikeContent, messageContent, audioMessageContent, isOutgoing)
             } else {
                 return buildAudioTimelineItem(for: eventItemProxy, messageLikeContent, messageContent, audioMessageContent, isOutgoing)
@@ -335,7 +337,9 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                      isEditable: eventItemProxy.isEditable,
                                      canBeRepliedTo: eventItemProxy.canBeRepliedTo,
                                      sender: eventItemProxy.sender,
-                                     content: buildAudioTimelineItemContent(audioMessageContent),
+                                     content: buildAudioTimelineItemContent(audioMessageContent,
+                                                                            isPsstWalkieRecording: psstIsWalkieRecording(audioMessageContent,
+                                                                                                                         eventItemProxy: eventItemProxy)),
                                      properties: .init(replyDetails: buildTimelineItemReplyDetails(messageLikeContent.inReplyTo),
                                                        isThreaded: messageLikeContent.threadRoot != nil,
                                                        threadSummary: buildTimelineItemThreadSummary(messageLikeContent.threadSummary),
@@ -683,7 +687,21 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
         return .init(body: messageContent.body, formattedBody: formattedBody, formattedBodyHTMLString: htmlBody)
     }
     
-    private func buildAudioTimelineItemContent(_ messageContent: AudioMessageContent) -> AudioRoomTimelineItemContent {
+    /// PSST (R-2701-IOS2): the SDK's item doesn't expose the `eu.macet.psst.walkie_recording` content key, so the file
+    /// name / body decide first (both are in every copy of the event, own or received); only when they don't match is
+    /// the event's JSON (decrypted, as the SDK keeps it) checked for the key.
+    private func psstIsWalkieRecording(_ messageContent: AudioMessageContent, eventItemProxy: EventTimelineItemProxy) -> Bool {
+        if PsstWalkieRecording.isRecording(filename: messageContent.filename, body: messageContent.caption) {
+            return true
+        }
+        // The raw JSON, not `debugInfo` (which also pretty-prints it).
+        guard let originalJSON = eventItemProxy.item.lazyProvider.debugInfo().originalJson else {
+            return false
+        }
+        return PsstWalkieRecording.hasMarkerKey(eventJSON: originalJSON)
+    }
+    
+    private func buildAudioTimelineItemContent(_ messageContent: AudioMessageContent, isPsstWalkieRecording: Bool? = nil) -> AudioRoomTimelineItemContent {
         let htmlCaption = messageContent.formattedCaption?.format == .html ? messageContent.formattedCaption?.body : nil
         let formattedCaption = htmlCaption != nil ? attributedStringBuilder.fromHTML(htmlCaption) : attributedStringBuilder.fromPlain(messageContent.caption)
         
@@ -696,11 +714,15 @@ nonisolated struct RoomTimelineItemFactory: RoomTimelineItemFactoryProtocol {
                                             caption: messageContent.caption,
                                             formattedCaption: formattedCaption,
                                             formattedCaptionHTMLString: htmlCaption,
-                                            duration: messageContent.audio?.duration ?? 0,
+                                            // PSST (R-2701-IOS2): `info.duration` when the unstable audio block is missing or 0.
+                                            duration: PsstWalkieRecording.displayDuration(unstableAudio: messageContent.audio?.duration,
+                                                                                          info: messageContent.info?.duration),
                                             waveform: waveform,
                                             source: MediaSourceProxy(source: messageContent.source, mimeType: messageContent.info?.mimetype),
                                             fileSize: messageContent.info?.size.map(UInt.init),
-                                            contentType: UTType(mimeType: messageContent.info?.mimetype, fallbackFilename: messageContent.filename))
+                                            contentType: UTType(mimeType: messageContent.info?.mimetype, fallbackFilename: messageContent.filename),
+                                            isPsstWalkieRecording: isPsstWalkieRecording
+                                                ?? PsstWalkieRecording.isRecording(filename: messageContent.filename, body: messageContent.caption))
     }
     
     private func buildImageTimelineItemContent(_ messageContent: ImageMessageContent) -> ImageRoomTimelineItemContent {

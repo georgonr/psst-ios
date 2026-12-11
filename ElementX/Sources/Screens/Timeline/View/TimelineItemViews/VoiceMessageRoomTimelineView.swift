@@ -18,7 +18,9 @@ struct VoiceMessageRoomTimelineView: View {
         TimelineStyler(timelineItem: timelineItem) {
             // PSST (R-2701-IOS D): a walkie-talkie transmission saved in the chat carries a small walkie-talkie icon.
             HStack(spacing: 8) {
-                if PsstWalkieRecording.isWalkieRecording(filename: timelineItem.content.filename) {
+                // PSST (R-2701-IOS2): decided by the timeline factory (file name, body or content key), so received
+                // recordings carry it too.
+                if timelineItem.content.isPsstWalkieRecording || PsstWalkieRecording.isRecording(filename: timelineItem.content.filename, body: nil) {
                     Image(systemName: "antenna.radiowaves.left.and.right")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

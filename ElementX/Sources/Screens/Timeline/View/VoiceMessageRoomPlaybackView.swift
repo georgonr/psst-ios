@@ -8,6 +8,7 @@
 
 import DSWaveformImage
 import DSWaveformImageViews
+import PsstPTT
 import SwiftUI
 
 struct VoiceMessageRoomPlaybackView: View {
@@ -68,6 +69,10 @@ struct VoiceMessageRoomPlaybackView: View {
     }
     
     private var timeLabelContent: String {
+        // PSST (R-2701-IOS2): an unknown length (no duration in the event, file not loaded yet) is never shown as 0:00.
+        guard PsstWalkieRecording.isKnownDuration(playerState.duration) else {
+            return "–:––"
+        }
         // Display the duration if progress is 0.0
         let percent = playerState.progress > 0.0 ? playerState.progress : 1.0
         // If the duration is greater or equal 10 minutes, use the long format

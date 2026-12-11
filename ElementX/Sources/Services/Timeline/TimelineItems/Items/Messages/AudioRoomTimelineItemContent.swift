@@ -20,4 +20,7 @@ nonisolated struct AudioRoomTimelineItemContent: Hashable {
     let source: MediaSourceProxy?
     let fileSize: UInt?
     let contentType: UTType?
+    /// PSST (R-2701-IOS2): a walkie-talkie transmission saved in the chat (file name, body or content key), shown with
+    /// the walkie-talkie icon.
+    var isPsstWalkieRecording = false
 }
