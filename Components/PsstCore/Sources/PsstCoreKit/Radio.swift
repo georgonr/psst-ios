@@ -22,11 +22,12 @@ public enum PsstCorePreset {
             && info.codingRate == codingRate
     }
 
-    /// CMD_SET_RADIO_PARAMS with the preset; the radio's client repeat setting is kept (tx power is not touched).
+    /// CMD_SET_RADIO_PARAMS with the preset, without the client repeat byte (tx power is not touched). The firmware
+    /// allows repeat only on 433 / 869.495 / 918 MHz and rejects the whole command with it on 869.618 MHz, so a radio
+    /// with repeat on gets it turned off (same as Android).
     public static func command(keepingRepeat clientRepeat: Bool?) -> Data {
         PsstCoreCommands.setRadioParams(frequencyKHz: frequencyKHz, bandwidthHz: bandwidthHz,
-                                        spreadingFactor: spreadingFactor, codingRate: codingRate,
-                                        clientRepeat: clientRepeat == true ? true : nil)
+                                        spreadingFactor: spreadingFactor, codingRate: codingRate, clientRepeat: nil)
     }
 
     /// "869.618 MHz · BW 62.5 kHz · SF 7 · CR 5" for any radio parameters (decimal separator of the language).

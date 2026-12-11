@@ -2,7 +2,7 @@
 "title" = "LoRa";
 "device" = "Zariadenie psstCore";
 "find" = "Vyhľadať zariadenie psstCore";
-"pin_hint" = "Pri prvom pripojení zadajte PIN zariadenia. Potom sa psst pripája sám.";
+"pin_hint" = "Pri prvom pripojení zadajte PIN zariadenia do 30 sekúnd (ak to nestihnete, vyhľadajte ho a ťuknite naň znova). Potom sa psst pripája sám.";
 "connected" = "Pripojené";
 "connecting" = "Pripája sa…";
 "disconnected" = "Odpojené";

@@ -2,7 +2,7 @@
 "title" = "LoRa";
 "device" = "psstCore device";
 "find" = "Find psstCore device";
-"pin_hint" = "Enter the device PIN when connecting for the first time. After that psst connects by itself.";
+"pin_hint" = "Enter the device PIN within 30 seconds when connecting for the first time (if you miss it, search again and tap the device). After that psst connects by itself.";
 "connected" = "Connected";
 "connecting" = "Connecting…";
 "disconnected" = "Disconnected";

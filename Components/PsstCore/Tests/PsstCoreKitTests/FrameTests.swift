@@ -52,9 +52,8 @@ import Testing
     @Test func setRadioParamsCarriesKHzAndHz() {
         let withoutRepeat = RadioFrames.cat([11], RadioFrames.le32(869_618), RadioFrames.le32(62500), [7, 5])
         #expect([UInt8](PsstCorePreset.command(keepingRepeat: nil)) == withoutRepeat)
-        // A radio with client repeat on keeps it (the firmware turns it off when the byte is missing).
-        let withRepeat = RadioFrames.cat([11], RadioFrames.le32(869_618), RadioFrames.le32(62500), [7, 5, 1])
-        #expect([UInt8](PsstCorePreset.command(keepingRepeat: true)) == withRepeat)
+        // No repeat byte even for a radio with repeat on: the firmware rejects repeat on 869.618 MHz.
+        #expect([UInt8](PsstCorePreset.command(keepingRepeat: true)) == withoutRepeat)
         #expect([UInt8](PsstCorePreset.command(keepingRepeat: false)).count == 11)
     }
 
