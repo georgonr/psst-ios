@@ -135,6 +135,7 @@ final class ElementCallManager: NSObject, ElementCallManagerProtocol, PKPushRegi
         }
         
         services[userID] = service
+        PsstVoIPRegistration.register(userID: userID) // PSST (R-2701-IOS2 A, D151): every launch, idempotent
         
         // Synchronous: a call screen's set-up waits on the reply, which a web call gets straight away.
         // Replacing the entry cancels a replaced service's subscription.
@@ -396,11 +397,18 @@ final class ElementCallManager: NSObject, ElementCallManagerProtocol, PKPushRegi
     
     // MARK: - PKPushRegistryDelegate
     
-    func pushRegistry(_ registry: PKPushRegistry, didUpdate pushCredentials: PKPushCredentials, for type: PKPushType) { }
+    // PSST (R-2701-IOS2 A, D151): the psst server rings this device through PushKit, so it needs the VoIP token.
+    func pushRegistry(_ registry: PKPushRegistry, didUpdate pushCredentials: PKPushCredentials, for type: PKPushType) {
+        guard type == .voIP else { return }
+        PsstVoIPRegistration.tokenUpdated(pushCredentials.token, userIDs: Array(services.keys))
+    }
     
     // PSST (R-2701-IOS F): „Diagnostika hovorov“ — a lost VoIP registration shows up there.
     func pushRegistry(_ registry: PKPushRegistry, didInvalidatePushTokenFor type: PKPushType) {
         PsstCallDiag.record(.app, .appPushTokenInvalidated, ["type": type.rawValue])
+        if type == .voIP {
+            PsstVoIPRegistration.tokenInvalidated(userIDs: Array(services.keys)) // PSST (R-2701-IOS2 A)
+        }
     }
     
     func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) {
@@ -408,7 +416,8 @@ final class ElementCallManager: NSObject, ElementCallManagerProtocol, PKPushRegi
         // on a utility queue (PsstCallDiag), so the diagnostics can never delay the report iOS waits for.
         let pushReceivedAt = Date()
         let appState = Self.psstApplicationStateDescription()
-        guard let push = VoIPPushPayload(dictionary: payload.dictionaryPayload) else {
+        // PSST (R-2701-IOS2 A, D151): the NSE's payload, or the psst server's own VoIP push ({"psst_voip": …}).
+        guard let push = VoIPPushPayload(dictionary: payload.dictionaryPayload) ?? PsstVoIPRegistration.payload(from: payload.dictionaryPayload) else {
             MXLog.error("Something went wrong, the incoming voip call push is missing details: \(payload)")
             reportImmediatelyEndedCall(reason: .failed, completion: completion)
             PsstCallDiag.record(.app, .appPushReceived, [CallDiagnosticsKey.branch: "invalidPayload", CallDiagnosticsKey.appState: appState])
