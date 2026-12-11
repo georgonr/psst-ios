@@ -1,4 +1,7 @@
 //
+// PSST (R-2701-IOS2 B): since R-2701-IOS2 only the hidden fallback („Diagnostika“ → „Záložný režim (webová vrstva)“);
+// the walkie-talkie runs on the native engine by default (PsstPTTNativeSession.swift).
+//
 // PSST (R-2701 F): the walkie-talkie's MatrixRTC session — the app's existing Element Call integration (the same embedded
 // Element Call web app, widget driver, LiveKit focus and per-participant E2EE as group calls), run in a web view the
 // user never sees: audio only, joined quietly (no ring, no lobby, so Element Call starts with the microphone off), and
@@ -16,16 +19,9 @@ import WebKit
 
 @MainActor
 final class PsstPTTCallSession: NSObject {
-    enum Event {
-        /// The Element Call page loaded and joined the widget API.
-        case loaded
-        /// Element Call reported its microphone state (it may differ from what was asked).
-        case microphoneChanged(isEnabled: Bool)
-        /// Element Call closed (hung up from its own UI, or failed).
-        case ended
-        /// PSST (R-2701-IOS D): the page finished recording a transmission (or says why it couldn't).
-        case recording(PsstWalkieRecording.PageFile)
-    }
+    /// PSST (R-2701-IOS2 B): the events both engines share (PsstPTTNativeSession.swift). The page sends `.loaded` when
+    /// Element Call joined the widget API, `.ended` when Element Call closed, `.recording` with a recorded transmission.
+    typealias Event = PsstPTTMediaEvent
 
     private let elementCallBaseURL: URL
     private let widgetDriver: ElementCallWidgetDriverProtocol

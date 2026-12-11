@@ -180,6 +180,9 @@ public struct PsstPTTNativeDiagnostics: Equatable, Sendable {
     public var recordingsSent = 0
     public var recordingsDiscarded = 0
     public var lastRecordingError: String?
+    /// PSST (R-2701-IOS2 B): the media engine (native / web) and the native recorder's state.
+    public var engine: String = "web"
+    public var nativeRecorder: String?
 
     public init() { }
 
@@ -211,8 +214,13 @@ public struct PsstPTTDiagnosticsReport: Equatable, Sendable {
 
     /// - Parameters:
     ///   - current / previous: the page's last two reports (the rates are computed between them).
-    public init(native: PsstPTTNativeDiagnostics, current: PsstPTTPageStats?, previous: PsstPTTPageStats?, now: Date) {
+    public init(native: PsstPTTNativeDiagnostics, current: PsstPTTPageStats?, previous: PsstPTTPageStats?, now: Date,
+                nativeStats: PsstPTTNativeStats? = nil) {
         generatedAt = now
+        if let nativeStats {
+            sections = Self.nativeSections(native: native, stats: nativeStats, now: now)
+            return
+        }
         var sections: [Section] = []
 
         var microphone: [Row] = [
@@ -313,6 +321,86 @@ public struct PsstPTTDiagnosticsReport: Equatable, Sendable {
         sections.append(Section(title: "Recordings", rows: recording))
 
         self.sections = sections
+    }
+
+    /// PSST (R-2701-IOS2 B): the native engine — no page: levels from the call's meters, E2EE from the core's frame
+    /// encryption states and the members whose keys are missing.
+    static func nativeSections(native: PsstPTTNativeDiagnostics, stats: PsstPTTNativeStats, now: Date) -> [Section] {
+        var sections: [Section] = []
+        sections.append(Section(title: "Microphone", rows: [
+            Row(label: "Engine", value: native.engine),
+            Row(label: "Mic permission", value: native.microphonePermission.rawValue),
+            Row(label: "Mic published", value: stats.isMicrophonePublished ? "yes" : "no"),
+            Row(label: "Mic muted", value: stats.isMicrophoneMuted ? "yes" : "no")
+        ]))
+
+        var session: [Row] = [
+            Row(label: "PushToTalk channel", value: native.usesSystemChannel ? "yes" : "no"),
+            Row(label: "Audio engine", value: stats.isAudioStarted ? "started" : "stopped"),
+            Row(label: "Output", value: native.outputs.isEmpty ? "?" : native.outputs.joined(separator: ", ")),
+            Row(label: "Input", value: native.inputs.isEmpty ? "?" : native.inputs.joined(separator: ", ")),
+            Row(label: "Speaker override", value: "\(native.speakerOverrides)×"),
+            Row(label: "App state", value: native.appState)
+        ]
+        if native.audioSessionEvents.isEmpty {
+            session.append(Row(label: "Audio session", value: "no didActivate / didDeactivate yet"))
+        }
+        for (index, event) in native.audioSessionEvents.reversed().enumerated() {
+            session.append(Row(label: index == 0 ? "Audio session" : "Audio session −\(index)",
+                               value: "\(event.activated ? "didActivate" : "didDeactivate") \(time(event.date)) (\(ago(event.date, now: now)) ago)"))
+        }
+        sections.append(Section(title: "Audio session", rows: session))
+
+        var audio: [Row] = [
+            Row(label: "Level sent", value: level(stats.outboundLevel)),
+            Row(label: "Level received", value: level(stats.inboundLevel)),
+            Row(label: "Received", value: "\(bytes(stats.bytesReceived.map { Double($0) })), \(count(stats.packetsReceived.map { Double($0) })) packets"
+                + (stats.packetsLost.map { ", lost \($0)" } ?? ""))
+        ]
+        if let concealed = stats.concealedFraction {
+            audio.append(Row(label: "Concealed", value: String(format: "%.1f %%", concealed * 100)))
+        }
+        sections.append(Section(title: "Audio", rows: audio))
+
+        var connection: [Row] = [
+            Row(label: "Walkie-talkie", value: native.connection),
+            Row(label: "Floor", value: native.floor),
+            Row(label: "Call status", value: stats.status),
+            Row(label: "Own media (SFU)", value: stats.ownMedia),
+            Row(label: "Signalling", value: stats.signalling),
+            Row(label: "Participants", value: "\(stats.members) (remote played \(stats.remoteMembers))"),
+            Row(label: "Reconnects", value: "\(stats.reconnects)")
+        ]
+        if let error = stats.lastError {
+            connection.append(Row(label: "Last media error", value: error))
+        }
+        connection.append(Row(label: "Floor unencrypted", value: "sent \(native.plainSent), failed \(native.plainFailed)"))
+        connection.append(Row(label: "Floor encrypted", value: "sent \(native.encryptedSent), failed \(native.encryptedFailed)"))
+        if let error = native.lastFloorError {
+            connection.append(Row(label: "Last floor error", value: error))
+        }
+        sections.append(Section(title: "Connection", rows: connection))
+
+        let decrypting = stats.decryptingMembers
+        var e2ee: [Row] = [
+            Row(label: "Frame encryption", value: stats.frameEncryption.isEmpty ? "no state yet"
+                : stats.frameEncryption.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }.joined(separator: ", ")),
+            Row(label: "Decrypting members", value: "\(decrypting.ok)/\(decrypting.total)"),
+            Row(label: "Members missing keys", value: stats.membersMissingKeys.isEmpty ? "none" : stats.membersMissingKeys.sorted().joined(separator: ", ")),
+            Row(label: "Keys imported", value: "\(stats.keysImported)")
+        ]
+        e2ee.append(Row(label: "Note", value: "Media keys are exchanged by the MatrixRTC core (to-device, as Element Call web and Android do). A member missing keys for more than 10 s, or a state other than ok, means their audio cannot be decrypted here."))
+        sections.append(Section(title: "E2EE", rows: e2ee))
+
+        var recording: [Row] = [
+            Row(label: "Recording", value: native.nativeRecorder ?? "idle"),
+            Row(label: "Recordings sent", value: "\(native.recordingsSent), discarded \(native.recordingsDiscarded)")
+        ]
+        if let error = native.lastRecordingError {
+            recording.append(Row(label: "Last recording error", value: error))
+        }
+        sections.append(Section(title: "Recordings", rows: recording))
+        return sections
     }
 
     /// Plain text for the clipboard.

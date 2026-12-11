@@ -94,4 +94,7 @@
 "ptt_diagnostics" = "Diagnostics";
 "ptt_diagnostics_copy" = "Copy";
 "ptt_diagnostics_copied" = "Copied";
+// PSST (R-2701-IOS2 B): the hidden fallback switch in „Diagnostika“.
+"ptt_engine_web_fallback" = "Fallback mode (web layer)";
+"ptt_engine_web_fallback_footer" = "The walkie-talkie normally runs natively. The fallback uses the hidden Element Call web view instead; it applies from the next connect.";
 "walkie_recording_label" = "Walkie-talkie recording";

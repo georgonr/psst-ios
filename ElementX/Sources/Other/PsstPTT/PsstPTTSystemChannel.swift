@@ -33,6 +33,8 @@ protocol PsstPTTSystemChannelDelegate: AnyObject {
     func systemChannelReceivedToken(_ token: Data, roomID: String)
     /// PSST (R-2701-IOS A): the system activated (or deactivated) the audio session for a transmission.
     func systemChannelAudioSessionChanged(activated: Bool)
+    /// PSST (R-2701-IOS2 B): the channel manager exists (or failed): a restored channel is known from now on.
+    func systemChannelManagerReady()
 }
 
 /// Display names known on this device, readable from the synchronous push callback.
@@ -58,6 +60,11 @@ final class PsstPTTSystemChannel: NSObject {
     /// The PTT room joined as a system channel, if any.
     private(set) var joinedRoomID: String?
     private(set) var isTransmitting = false
+    /// PSST (R-2701-IOS2 B): the system has the audio session active (didActivate … didDeactivate); a wake push activates
+    /// it before the walkie-talkie's media exists.
+    private(set) var isAudioActive = false
+    /// PSST (R-2701-IOS2 B): creating the channel manager finished (successfully or not).
+    private(set) var hasStarted = false
     weak var delegate: PsstPTTSystemChannelDelegate?
 
     private var token: Data?
@@ -89,6 +96,8 @@ final class PsstPTTSystemChannel: NSObject {
                 MainActor.assumeIsolated {
                     let channel = PsstPTTSystemChannel.shared
                     channel.isStarting = false
+                    channel.hasStarted = true
+                    defer { channel.delegate?.systemChannelManagerReady() } // PSST (R-2701-IOS2 B)
                     if let manager {
                         channel.manager = manager
                         MXLog.info("PSST PTT: channel manager ready, active channel: \(manager.activeChannelUUID?.uuidString ?? "none")")
@@ -107,6 +116,9 @@ final class PsstPTTSystemChannel: NSObject {
                 }
             }
         }
+        #else
+        hasStarted = true
+        delegate?.systemChannelManagerReady()
         #endif
     }
 
@@ -126,6 +138,7 @@ final class PsstPTTSystemChannel: NSObject {
         guard let manager, let joinedRoomID else { return }
         self.joinedRoomID = nil
         isTransmitting = false
+        isAudioActive = false
         manager.leaveChannel(channelUUID: PsstPTTSpecs.channelUUID(roomID: joinedRoomID))
         #endif
     }
@@ -299,12 +312,18 @@ extension PsstPTTSystemChannel: PTChannelManagerDelegate {
 
     nonisolated func channelManager(_ channelManager: PTChannelManager, didActivate audioSession: AVAudioSession) {
         MXLog.info("PSST PTT: the system activated the audio session")
-        Task { @MainActor in PsstPTTSystemChannel.shared.delegate?.systemChannelAudioSessionChanged(activated: true) }
+        Task { @MainActor in
+            PsstPTTSystemChannel.shared.isAudioActive = true // PSST (R-2701-IOS2 B)
+            PsstPTTSystemChannel.shared.delegate?.systemChannelAudioSessionChanged(activated: true)
+        }
     }
 
     nonisolated func channelManager(_ channelManager: PTChannelManager, didDeactivate audioSession: AVAudioSession) {
         MXLog.info("PSST PTT: the system deactivated the audio session")
-        Task { @MainActor in PsstPTTSystemChannel.shared.delegate?.systemChannelAudioSessionChanged(activated: false) }
+        Task { @MainActor in
+            PsstPTTSystemChannel.shared.isAudioActive = false // PSST (R-2701-IOS2 B)
+            PsstPTTSystemChannel.shared.delegate?.systemChannelAudioSessionChanged(activated: false)
+        }
     }
 }
 

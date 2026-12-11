@@ -5,7 +5,14 @@
 // Components/PsstPTT (tested with `swift test`). This file connects them to the app:
 //   PsstPTTSDKBackend      parent state, PTT room creation (raw createRoom), join, silent push rule, leave
 //   PsstPTTService         the account's walkie-talkie: one connection at a time, the system channel, wake / token calls
-//   PsstPTTWalkieTalkie    one connected walkie-talkie: floor events, RTC participants, the Element Call session, tones
+//   PsstPTTWalkieTalkie    one connected walkie-talkie: floor events, RTC participants, the media session, tones
+//
+// PSST (R-2701-IOS2 B): the media session is native by default (PsstPTTNativeSession.swift: Element's MatrixRTC core
+// with its native LiveKit stack, no web view); the hidden Element Call web view stays as a fallback. A joined
+// walkie-talkie stays joined until „Odpojiť“ (or the system UI's leave): it is kept on this device
+// (PsstPTTJoinedWalkieStore) and re-created without UI at every launch — also a background launch for a restored
+// channel or a `pushtotalk` wake push — and a lost media connection is re-established (a wake push, the foreground, a
+// transmission try at once), never turned into a disconnect.
 //   PsstPTTRoomBar         the „Vysielačka“ bar of a group / channel whose walkie-talkie is on
 //   PsstPTTDetailsModel    the admin toggle in the room details
 //   PsstPTTRoomClassifier  marks PTT rooms (create type eu.macet.psst.ptt) so every room list hides them
@@ -123,6 +130,12 @@ final class PsstPTTService: ObservableObject {
     /// PSST (R-2701-IOS F): the PTT room a wake push or a restored channel is being reconnected to.
     private var resumingRoomID: String?
     private var incomingCallObserver: NSObjectProtocol?
+    /// PSST (R-2701-IOS2 B): the native engine's MatrixRTC client of the account (made with the session: the core's
+    /// to-device subscription has no catch-up).
+    private var nativeRTCContext: PsstPTTRTCContext?
+    private var becomeActiveObserver: NSObjectProtocol?
+    /// The room of the account's ongoing call (a call has priority over the walkie-talkie).
+    private var ongoingCallRoomID: String?
 
     private init() { }
 
@@ -138,6 +151,12 @@ final class PsstPTTService: ObservableObject {
                 PsstPTTService.shared.incomingCallReported()
             }
         }
+        // PSST (R-2701-IOS2 B): the foreground reconnects the media at once and rejoins a system channel lost meanwhile.
+        becomeActiveObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                PsstPTTService.shared.applicationDidBecomeActive()
+            }
+        }
     }
 
     /// PSST (R-2701-IOS F): an incoming call is ringing through CallKit. Calls have priority over push-to-talk: an own
@@ -151,7 +170,7 @@ final class PsstPTTService: ObservableObject {
             channel.stopTransmitting()
             action = "stopTransmitting"
         }
-        if leaveStaleSystemChannel() {
+        if leaveStaleSystemChannel(.incomingCall) {
             action += "+leaveStaleChannel"
         }
         PsstCallDiag.record(.ptt, .pttStandDown, [CallDiagnosticsKey.action: action,
@@ -160,15 +179,26 @@ final class PsstPTTService: ObservableObject {
     }
 
     /// PSST (R-2701-IOS F): leaves the system channel when no walkie-talkie is connected behind it (and none is being
-    /// reconnected). Returns whether it left.
+    /// reconnected). Returns whether it left. PSST (R-2701-IOS2 B): the channel of the joined walkie-talkie is never
+    /// "stale" for a ringing call — the walkie-talkie behind it is being re-created (PsstPTTChannelPolicy).
     @discardableResult
-    private func leaveStaleSystemChannel() -> Bool {
+    private func leaveStaleSystemChannel(_ reason: PsstPTTChannelPolicy.Reason) -> Bool {
         let channel = PsstPTTSystemChannel.shared
-        guard let joinedRoomID = channel.joinedRoomID, active == nil, userSession != nil,
-              resumingRoomID != joinedRoomID, pendingWakeRoomID != joinedRoomID else {
+        guard let userSession, let joinedRoomID = channel.joinedRoomID else { return false }
+        var reconnecting = Set<String>()
+        if let resumingRoomID {
+            reconnecting.insert(resumingRoomID)
+        }
+        if let pendingWakeRoomID {
+            reconnecting.insert(pendingWakeRoomID)
+        }
+        let joinedWalkieRoomID = PsstPTTJoinedWalkieStore.load(userID: userSession.clientProxy.userID)?.pttRoomID
+        guard PsstPTTChannelPolicy.shouldLeave(joinedRoomID: joinedRoomID, activeRoomID: active?.pttRoomID,
+                                               joinedWalkieRoomID: joinedWalkieRoomID, reconnectingRoomIDs: reconnecting,
+                                               reason: reason) else {
             return false
         }
-        MXLog.info("PSST PTT: leaving the system channel of \(joinedRoomID), no walkie-talkie is connected behind it")
+        MXLog.info("PSST PTT: leaving the system channel of \(joinedRoomID), no walkie-talkie is connected behind it (\(reason.rawValue))")
         channel.leave()
         return true
     }
@@ -180,24 +210,80 @@ final class PsstPTTService: ObservableObject {
         }
         self.userSession = userSession
         self.window = window
+        // PSST (R-2701-IOS2 B): the core's client of this account, from now on (not at the first connect).
+        _ = rtcContext(for: userSession.clientProxy)
         callCancellable = userSession.elementCallService.ongoingCallRoomIDPublisher
             .receive(on: DispatchQueue.main)
             .sink { [weak self] roomID in
-                guard roomID != nil, let self else { return }
+                guard let self else { return }
+                ongoingCallRoomID = roomID
+                guard roomID != nil else { return }
+                // A call has priority: the walkie-talkie disconnects as on „Odpojiť“ (R-2701-IOS F, kept).
                 guard active != nil else {
-                    leaveStaleSystemChannel() // PSST (R-2701-IOS F)
+                    PsstPTTJoinedWalkieStore.clear()
+                    leaveStaleSystemChannel(.callStarted) // PSST (R-2701-IOS F)
                     return
                 }
                 MXLog.info("PSST PTT: a call started, leaving the walkie-talkie")
                 disconnect()
             }
+        restoreIfNeeded()
+    }
+
+    /// PSST (R-2701-IOS2 B): the native engine's client of the account.
+    func rtcContext(for clientProxy: ClientProxyProtocol) -> PsstPTTRTCContext? {
+        if let existing = nativeRTCContext, existing.userID == clientProxy.userID {
+            return existing
+        }
+        nativeRTCContext?.stop()
+        let created = PsstPTTRTCContext(clientProxy: clientProxy)
+        nativeRTCContext = created
+        return created
+    }
+
+    /// PSST (R-2701-IOS2 B): re-creates the walkie-talkie joined on this device, without UI — a wake push waiting for
+    /// the session, a channel the system restored, or the one kept in PsstPTTJoinedWalkieStore (after the app was
+    /// killed or the phone rebooted). Waits for the channel manager, so a restored channel is known first.
+    private func restoreIfNeeded() {
+        guard let userSession, PsstPTTSystemChannel.shared.hasStarted else { return }
         if let pendingWakeRoomID {
             self.pendingWakeRoomID = nil
             Task { await resume(pttRoomID: pendingWakeRoomID) }
-        } else if let restored = PsstPTTSystemChannel.shared.joinedRoomID, active == nil {
+            return
+        }
+        guard active == nil else { return }
+        if let restored = PsstPTTSystemChannel.shared.joinedRoomID {
             // The system kept the channel across a relaunch: reconnect the session behind it.
             Task { await resume(pttRoomID: restored) }
+        } else if let joined = PsstPTTJoinedWalkieStore.load(userID: userSession.clientProxy.userID) {
+            MXLog.info("PSST PTT: restoring the joined walkie-talkie \(joined.pttRoomID)")
+            Task { await resume(pttRoomID: joined.pttRoomID) }
         }
+    }
+
+    /// PSST (R-2701-IOS2 B): the app came to the foreground.
+    func applicationDidBecomeActive() {
+        guard userSession != nil else { return }
+        guard let active else {
+            restoreIfNeeded()
+            return
+        }
+        rejoinSystemChannelIfNeeded(active)
+        Task { await active.ensureConnected(now: true) }
+    }
+
+    /// PSST (R-2701-IOS2 B): the system channel of the joined walkie-talkie is gone (not restored, or left by the system
+    /// while the app was away): joined again, only from the foreground (Apple's rule).
+    private func rejoinSystemChannelIfNeeded(_ walkieTalkie: PsstPTTWalkieTalkie) {
+        let channel = PsstPTTSystemChannel.shared
+        guard channel.isAvailable, channel.joinedRoomID == nil, UIApplication.shared.applicationState == .active,
+              walkieTalkie.connection != .failed, let userID = userSession?.clientProxy.userID,
+              PsstPTTJoinedWalkieStore.load(userID: userID)?.pttRoomID == walkieTalkie.pttRoomID else {
+            return
+        }
+        MXLog.info("PSST PTT: joining the system channel of the joined walkie-talkie \(walkieTalkie.pttRoomID) again")
+        channel.join(roomID: walkieTalkie.pttRoomID, name: pttTr("ptt_channel_name", walkieTalkie.parentName))
+        walkieTalkie.systemChannelChanged()
     }
 
     var backend: PsstPTTSDKBackend? {
@@ -223,15 +309,24 @@ final class PsstPTTService: ObservableObject {
         let walkieTalkie = PsstPTTWalkieTalkie(pttRoomID: pttRoomID, parentRoomID: parentRoomID, parentName: parentName,
                                                userSession: userSession, window: window)
         active = walkieTalkie
+        // PSST (R-2701-IOS2 B): joined until „Odpojiť“, across app termination and reboots.
+        PsstPTTJoinedWalkieStore.save(PsstPTTJoinedWalkie(userID: userSession.clientProxy.userID, pttRoomID: pttRoomID,
+                                                          parentRoomID: parentRoomID, parentName: parentName, joinedAt: .now))
         await walkieTalkie.start(joinsSystemChannel: true)
+        if !walkieTalkie.isRoomJoined, self.active === walkieTalkie {
+            // The PTT room could not be joined (the bar says so): nothing to restore.
+            PsstPTTJoinedWalkieStore.clear()
+        }
     }
 
     /// „Odpojiť“: hang up and leave the system channel. PSST (R-2701-UX A0.4): the PTT room membership is kept, so the
     /// „Vysielačka“ tab can show who is connected and who speaks; see ``leavePTTRoom(parentRoomID:)``.
     func disconnect() {
+        // PSST (R-2701-IOS2 B): the only way (with the system UI's leave and a call) the joined walkie-talkie ends.
+        PsstPTTJoinedWalkieStore.clear()
         guard let active else {
             // PSST (R-2701-IOS F): no walkie-talkie, but the system may still have its channel joined (restored).
-            leaveStaleSystemChannel()
+            leaveStaleSystemChannel(.disconnect)
             return
         }
         self.active = nil
@@ -242,40 +337,74 @@ final class PsstPTTService: ObservableObject {
         }
     }
 
-    /// A wake push or a restored system channel: reconnect the session of a walkie-talkie joined before.
+    /// A wake push, a restored system channel or (PSST R-2701-IOS2 B) the joined walkie-talkie kept on this device:
+    /// re-create the walkie-talkie without UI and connect its media at once.
     private func resume(pttRoomID: String) async {
         guard let userSession else {
             pendingWakeRoomID = pttRoomID
             return
         }
         if let active, active.pttRoomID == pttRoomID, active.connection != .failed {
-            await active.ensureConnected()
+            await active.ensureConnected(now: true)
             return
         }
+        // A wake push and the restore at launch can ask for the same room at once.
+        guard resumingRoomID != pttRoomID else { return }
         resumingRoomID = pttRoomID
         defer {
             if resumingRoomID == pttRoomID {
                 resumingRoomID = nil
             }
         }
-        guard let backend,
-              let parent = PsstPTTRoomState(json: await backend.readState(roomID: pttRoomID, eventType: PsstPTTEventType.room)) else {
+        let userID = userSession.clientProxy.userID
+        let joined = PsstPTTJoinedWalkieStore.load(userID: userID)
+        var parentRoomID: String?
+        var parentName = pttTr("ptt_title")
+        if let joined, joined.pttRoomID == pttRoomID {
+            // Known without the network: a background launch connects at once.
+            parentRoomID = joined.parentRoomID
+            parentName = joined.parentName
+        } else if let backend,
+                  let parent = PsstPTTRoomState(json: await backend.readState(roomID: pttRoomID, eventType: PsstPTTEventType.room)) {
+            parentRoomID = parent.parentRoomID
+            if case .joined(let proxy) = await userSession.clientProxy.roomForIdentifier(parent.parentRoomID),
+               let name = proxy.infoPublisher.value.displayName {
+                parentName = name
+            }
+        }
+        guard let parentRoomID else {
             MXLog.warning("PSST PTT: cannot resume \(pttRoomID), its parent is unknown")
-            // PSST (R-2701-IOS F): don't leave the system channel joined with nothing behind it.
-            if active == nil, PsstPTTSystemChannel.shared.joinedRoomID == pttRoomID {
-                PsstPTTSystemChannel.shared.leave()
+            // PSST (R-2701-IOS2 B): the channel is left only when the PTT room itself is gone; unknown for now (the
+            // store still loading) is retried at the next foreground or wake push.
+            switch await userSession.clientProxy.roomForIdentifier(pttRoomID) {
+            case .left?, .banned?:
+                if joined?.pttRoomID == pttRoomID {
+                    PsstPTTJoinedWalkieStore.clear()
+                }
+                if active == nil, PsstPTTSystemChannel.shared.joinedRoomID == pttRoomID {
+                    leaveStaleSystemChannel(.roomGone)
+                }
+            default:
+                break
             }
             return
         }
-        var parentName = pttTr("ptt_title")
-        if case .joined(let proxy) = await userSession.clientProxy.roomForIdentifier(parent.parentRoomID),
-           let name = proxy.infoPublisher.value.displayName {
-            parentName = name
+        // A call has priority (it started while this was looking the room up).
+        guard ongoingCallRoomID == nil else { return }
+        if let active, active.pttRoomID == pttRoomID, active.connection != .failed {
+            await active.ensureConnected(now: true)
+            return
         }
         active?.stop(leavesRoom: false)
-        let walkieTalkie = PsstPTTWalkieTalkie(pttRoomID: pttRoomID, parentRoomID: parent.parentRoomID, parentName: parentName,
+        let walkieTalkie = PsstPTTWalkieTalkie(pttRoomID: pttRoomID, parentRoomID: parentRoomID, parentName: parentName,
                                                userSession: userSession, window: window)
         active = walkieTalkie
+        if joined?.pttRoomID != pttRoomID {
+            // A channel the system kept, or a wake for it: this is the walkie-talkie joined on this device.
+            PsstPTTJoinedWalkieStore.save(PsstPTTJoinedWalkie(userID: userID, pttRoomID: pttRoomID, parentRoomID: parentRoomID,
+                                                              parentName: parentName, joinedAt: .now))
+        }
+        rejoinSystemChannelIfNeeded(walkieTalkie)
         await walkieTalkie.start(joinsSystemChannel: false)
     }
 
@@ -283,6 +412,9 @@ final class PsstPTTService: ObservableObject {
     func leavePTTRoom(parentRoomID: String) {
         if active?.parentRoomID == parentRoomID {
             disconnect()
+        } else if active == nil, let userID = userSession?.clientProxy.userID,
+                  PsstPTTJoinedWalkieStore.load(userID: userID)?.parentRoomID == parentRoomID {
+            disconnect() // PSST (R-2701-IOS2 B): joined but not re-created yet
         }
         guard let pttRoomID = PsstPTTRoomRegistry.shared.pttRoom(forParent: parentRoomID), let backend else { return }
         Task {
@@ -352,13 +484,24 @@ extension PsstPTTService: PsstPTTSystemChannelDelegate {
         // A failed walkie-talkie leaves the system channel itself and stays up to show the failure.
         guard let active, active.pttRoomID == roomID, active.connection != .failed else { return }
         // Left from the system UI: same as „Odpojiť“ (the system channel is already gone; the PTT room is kept).
+        PsstPTTJoinedWalkieStore.clear() // PSST (R-2701-IOS2 B)
         active.stop(leavesRoom: false)
         unregisterToken(roomID: roomID)
         self.active = nil
     }
 
     func systemChannelReceivedWake(roomID: String, senderID: String?) {
+        // PSST (R-2701-IOS2 B): the system activates the audio session for the speaker; the media connects now.
         Task { await resume(pttRoomID: roomID) }
+    }
+
+    func systemChannelManagerReady() {
+        // PSST (R-2701-IOS2 B): the restored channel (or none) is known now.
+        if let active {
+            rejoinSystemChannelIfNeeded(active)
+        } else {
+            restoreIfNeeded()
+        }
     }
 
     func systemChannelReceivedToken(_ token: Data, roomID: String) {
@@ -408,14 +551,30 @@ final class PsstPTTWalkieTalkie: ObservableObject {
     private var parentIsEncrypted = false
     private var recordingID = 0
     private var recordingStarts: [Int: Date] = [:]
+    /// PSST (R-2701-IOS2 B): transmissions the web page records (the rest the app records natively).
+    private var pageRecordingIDs = Set<Int>()
+    private let recorder = PsstPTTTransmissionRecorder()
+    private var recordingGate = PsstPTTRecordingGate()
 
     /// The page reports at the start of a transmission / of somebody's talk, and the loudest level since.
     private struct TalkWindow {
         var start: PsstPTTPageStats?
+        var startedAt: Date
         var maxLevel: Double = 0
     }
     private var pttRoom: JoinedRoomProxyProtocol?
-    private var callSession: PsstPTTCallSession?
+    /// PSST (R-2701-IOS2 B): the native session (default) or the web view (fallback).
+    private var callSession: PsstPTTMediaSession?
+    /// PSST (R-2701-IOS2 B): reconnecting a lost media connection.
+    private var backoff = PsstPTTReconnectBackoff()
+    private var retryTask: Task<Void, Never>?
+    private var isConnectingMedia = false
+    private var reconnectCount = 0
+    /// The native session activated the audio session itself (no system channel stood behind it).
+    private var sessionActivatesAudio = false
+    /// A transmission the system began (lock screen, headset) while the media was reconnecting.
+    private var pendingSystemTransmit = false
+    private var pendingSystemTransmitCount = 0
     private var floorSubscription: TaskHandle?
     private var cancellables = Set<AnyCancellable>()
     private var sendChain: Task<Void, Never>?
@@ -443,17 +602,37 @@ final class PsstPTTWalkieTalkie: ObservableObject {
 
     // MARK: Lifecycle
 
+    /// PSST (R-2701-IOS2 B): the PTT room is joined (the walkie-talkie is set up; only its media may be missing).
+    var isRoomJoined: Bool {
+        pttRoom != nil
+    }
+
     func start(joinsSystemChannel: Bool) async {
+        guard !isStopped, pttRoom == nil else { return }
         connection = .connecting
-        let backend = PsstPTTSDKBackend(clientProxy: userSession.clientProxy)
-        if let error = await PsstPTTFlows.join(pttRoomID: pttRoomID, parentRoomID: parentRoomID, backend: backend) {
-            MXLog.error("PSST PTT: joining the PTT room failed: \(error)")
-            fail()
-            return
+        // PSST (R-2701-IOS2 B): a PTT room joined before is used as it is (a background launch connects without a
+        // join request first).
+        var room: JoinedRoomProxyProtocol?
+        if case .joined(let joined) = await userSession.clientProxy.roomForIdentifier(pttRoomID) {
+            room = joined
+        } else {
+            let backend = PsstPTTSDKBackend(clientProxy: userSession.clientProxy)
+            if let error = await PsstPTTFlows.join(pttRoomID: pttRoomID, parentRoomID: parentRoomID, backend: backend) {
+                MXLog.error("PSST PTT: joining the PTT room failed: \(error)")
+            } else if case .joined(let joined) = await userSession.clientProxy.roomForIdentifier(pttRoomID) {
+                room = joined
+            }
         }
         guard !isStopped else { return }
-        guard case .joined(let room) = await userSession.clientProxy.roomForIdentifier(pttRoomID) else {
-            fail()
+        guard let room else {
+            if joinsSystemChannel {
+                fail() // the user's tap: the bar says so
+            } else {
+                // Restoring (offline at launch?): tried again, the system channel stays.
+                scheduleRetry { walkieTalkie in
+                    await walkieTalkie.start(joinsSystemChannel: false)
+                }
+            }
             return
         }
         pttRoom = room
@@ -464,35 +643,125 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         if joinsSystemChannel, PsstPTTSystemChannel.shared.isAvailable {
             PsstPTTSystemChannel.shared.join(roomID: pttRoomID, name: pttTr("ptt_channel_name", parentName))
         }
-        await ensureConnected()
+        await ensureConnected(now: true)
     }
 
-    /// Starts the Element Call session if it isn't running.
-    func ensureConnected() async {
-        guard !isStopped, callSession == nil, let pttRoom else { return }
-        guard let session = PsstPTTCallSession(roomProxy: pttRoom, clientProxy: userSession.clientProxy,
-                                               elementCallBaseURL: userSession.userSettings.app.elementCallBaseURLOverride
-                                                   ?? userSession.userSettings.app.elementCallBaseURL) else {
-            fail()
-            return
+    /// Starts the media session if it isn't running. PSST (R-2701-IOS2 B): `now` (a wake push, the foreground, a
+    /// transmission) doesn't wait for a scheduled retry.
+    func ensureConnected(now: Bool = false) async {
+        guard !isStopped, let pttRoom else { return }
+        if now, retryTask != nil {
+            retryTask?.cancel()
+            retryTask = nil
+            backoff.reset()
+        }
+        guard callSession == nil, !isConnectingMedia, retryTask == nil else { return }
+        isConnectingMedia = true
+        defer { isConnectingMedia = false }
+
+        let session: PsstPTTMediaSession
+        var engine = PsstPTTEngine.current()
+        let nativeContext = engine == .native ? PsstPTTService.shared.rtcContext(for: userSession.clientProxy) : nil
+        if engine == .native, nativeContext == nil {
+            MXLog.error("PSST PTT: the native engine is unavailable, using the web layer")
+            engine = .web
+        }
+        if engine == .native, let nativeContext {
+            let isSystemAudio = usesSystemChannel
+            let activatesAudio = PsstPTTNativeSession.shouldActivateAudioSession(usesSystemChannel: isSystemAudio)
+            sessionActivatesAudio = activatesAudio
+            session = PsstPTTNativeSession(roomID: pttRoomID, context: nativeContext,
+                                           isAudioSessionActive: isSystemAudio && PsstPTTSystemChannel.shared.isAudioActive,
+                                           activatesAudioSession: activatesAudio, reconnects: reconnectCount)
+        } else {
+            sessionActivatesAudio = false
+            guard let webSession = PsstPTTCallSession(roomProxy: pttRoom, clientProxy: userSession.clientProxy,
+                                                      elementCallBaseURL: userSession.userSettings.app.elementCallBaseURLOverride
+                                                          ?? userSession.userSettings.app.elementCallBaseURL) else {
+                mediaLost("the web session could not be made")
+                return
+            }
+            session = webSession
         }
         callSession = session
         isLoaded = false
         connection = .connecting
         PsstPTTSystemChannel.shared.setConnected(false)
-        session.onEvent = { [weak self] event in
-            self?.handle(event)
+        session.onEvent = { [weak self, weak session] event in
+            guard let self, let session, callSession === session else { return }
+            handle(event)
         }
-        guard await session.start(in: window?()) else {
-            fail()
-            return
-        }
-        connectTimeout = Task { [weak self] in
+        connectTimeout?.cancel()
+        connectTimeout = Task { [weak self, weak session] in
             try? await Task.sleep(for: .seconds(30))
-            guard !Task.isCancelled, let self, connection == .connecting else { return }
+            guard !Task.isCancelled, let self, let session, callSession === session, connection == .connecting else { return }
             MXLog.error("PSST PTT: the walkie-talkie session didn't connect in time")
-            fail()
+            mediaLost("timeout")
         }
+        MXLog.info("PSST PTT: connecting the \(engine.rawValue) media of \(pttRoomID)")
+        let started = await session.start(in: window?())
+        guard callSession === session else { return }
+        if !started {
+            mediaLost("the media session did not start")
+        }
+    }
+
+    /// PSST (R-2701-IOS2 B): the media connection is gone (suspended app, network, the core or the page ended it). The
+    /// walkie-talkie and its system channel stay joined; the media is made again (sooner when asked: ensureConnected).
+    private func mediaLost(_ reason: String) {
+        guard !isStopped else { return }
+        MXLog.warning("PSST PTT: the walkie-talkie media was lost (\(reason)), reconnecting")
+        connectTimeout?.cancel()
+        let session = callSession
+        callSession = nil
+        session?.onEvent = nil
+        session?.stop()
+        isLoaded = false
+        reconnectCount += 1
+        if connection != .failed {
+            connection = .connecting
+        }
+        PsstPTTSystemChannel.shared.setConnected(false)
+        scheduleRetry { walkieTalkie in
+            await walkieTalkie.ensureConnected()
+        }
+    }
+
+    private func scheduleRetry(_ action: @escaping @MainActor @Sendable (PsstPTTWalkieTalkie) async -> Void) {
+        guard !isStopped, retryTask == nil else { return }
+        let delay = backoff.nextDelay()
+        retryTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self, !isStopped else { return }
+            retryTask = nil
+            await action(self)
+        }
+    }
+
+    /// PSST (R-2701-IOS2 B): the media is up.
+    private func markConnected() {
+        guard connection == .connecting else { return }
+        connection = .connected
+        connectTimeout?.cancel()
+        backoff.reset()
+        PsstPTTSystemChannel.shared.setConnected(true)
+        if pendingSystemTransmit {
+            pendingSystemTransmit = false
+            if PsstPTTSystemChannel.shared.isTransmitting {
+                sendFailure = nil
+                apply(floorControl.press(now: .now))
+            }
+        }
+    }
+
+    /// PSST (R-2701-IOS2 B): the system channel was joined after the media session started; a session that activated the
+    /// audio session itself is made again, so that the PushToTalk framework owns the audio.
+    func systemChannelChanged() {
+        guard sessionActivatesAudio, usesSystemChannel, callSession != nil else { return }
+        mediaLost("the system channel now owns the audio session")
+        retryTask?.cancel()
+        retryTask = nil
+        Task { [weak self] in await self?.ensureConnected() }
     }
 
     /// Shows the failure in the bar and releases everything but the PTT room membership.
@@ -508,8 +777,13 @@ final class PsstPTTWalkieTalkie: ObservableObject {
 
     func stop(leavesRoom: Bool) {
         guard !isStopped else { return }
-        isStopped = true
         apply(floorControl.reset(now: .now))
+        isStopped = true
+        recorder.discard()
+        retryTask?.cancel()
+        retryTask = nil
+        pendingSystemTransmit = false
+        callSession?.onEvent = nil
         callSession?.stop()
         callSession = nil
         floorSubscription?.cancel()
@@ -563,9 +837,25 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         let isFromInAppButton = isAwaitingSystemBegin
         isAwaitingSystemBegin = false
         guard connection == .connected else {
-            // Begun from the lock screen while the session is still connecting: nobody would hear it.
-            callSession?.play(.busy)
-            PsstPTTSystemChannel.shared.stopTransmitting()
+            guard connection == .connecting, !isStopped else {
+                callSession?.play(.busy)
+                PsstPTTSystemChannel.shared.stopTransmitting()
+                return
+            }
+            // PSST (R-2701-IOS2 B): begun from the lock screen while the media reconnects (the app was suspended): the
+            // floor follows once it is up (markConnected), unless that takes too long.
+            pendingSystemTransmit = true
+            pendingSystemTransmitCount += 1
+            let count = pendingSystemTransmitCount
+            Task { [weak self] in await self?.ensureConnected(now: true) }
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(8))
+                guard let self, pendingSystemTransmit, pendingSystemTransmitCount == count else { return }
+                pendingSystemTransmit = false
+                MXLog.warning("PSST PTT: the media did not reconnect in time for a transmission")
+                callSession?.play(.busy)
+                PsstPTTSystemChannel.shared.stopTransmitting()
+            }
             return
         }
         sendFailure = nil
@@ -578,6 +868,7 @@ final class PsstPTTWalkieTalkie: ObservableObject {
 
     func systemDidEndTransmitting() {
         isAwaitingSystemBegin = false
+        pendingSystemTransmit = false
         apply(floorControl.release(now: .now))
     }
 
@@ -629,18 +920,21 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         connectedCount = Set(participants).count
         connectedUserIDs = participants
         if isLoaded, connection == .connecting, participants.contains(userSession.clientProxy.userID) {
-            connection = .connected
-            connectTimeout?.cancel()
-            PsstPTTSystemChannel.shared.setConnected(true)
+            markConnected()
         }
         apply(floorControl.updateParticipants(Set(participants), now: .now))
     }
 
-    private func handle(_ event: PsstPTTCallSession.Event) {
+    private func handle(_ event: PsstPTTMediaEvent) {
         switch event {
         case .loaded:
             isLoaded = true
-            callSession?.setMicrophoneEnabled(false) // nothing is sent before a press
+            // Nothing is sent before a press (or, after a reconnect, the transmission goes on).
+            callSession?.setMicrophoneEnabled(isMicrophoneOn)
+            if callSession?.engine == .native {
+                // PSST (R-2701-IOS2 B): joined and the media is up — no page to wait for.
+                markConnected()
+            }
             if let pttRoom {
                 participantsChanged(pttRoom.infoPublisher.value.activeRoomCallParticipants)
             }
@@ -649,8 +943,10 @@ final class PsstPTTWalkieTalkie: ObservableObject {
                 callSession?.setMicrophoneEnabled(false)
             }
         case .ended:
-            MXLog.info("PSST PTT: Element Call ended the walkie-talkie session")
-            fail()
+            // PSST (R-2701-IOS2 B): reconnected, never a disconnect (the page hangs up when the app was suspended).
+            mediaLost("Element Call ended the walkie-talkie session")
+        case .mediaLost(let reason):
+            mediaLost(reason)
         case .recording(let file):
             recordingFinished(file)
         }
@@ -695,11 +991,10 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         // PSST (R-2701-IOS A): one log line per received talk (what arrived, how loud).
         if case .speaking = status {
             if receptionWindow == nil {
-                receptionWindow = TalkWindow(start: callSession?.stats)
+                receptionWindow = TalkWindow(start: callSession?.pageStats, startedAt: .now)
             }
         } else if let receptionWindow {
-            MXLog.info(PsstPTTTransmissionSummary.line(sending: false, start: receptionWindow.start, end: callSession?.stats,
-                                                       maxLevel: receptionWindow.maxLevel))
+            MXLog.info(talkSummary(sending: false, window: receptionWindow))
             self.receptionWindow = nil
         }
         if case .speaking(let userID) = status {
@@ -825,10 +1120,17 @@ final class PsstPTTWalkieTalkie: ObservableObject {
 
     // MARK: PSST (R-2701-IOS A): audio
 
-    /// The PushToTalk framework activated / deactivated the audio session.
+    /// The PushToTalk framework activated / deactivated the audio session. PSST (R-2701-IOS2 B): the native session
+    /// starts / stops its audio engine with it (MatrixRTCCall.startAudio / stopAudio), the recorder follows it, and an
+    /// activation with no media (a wake push) connects the media at once.
     func audioSessionChanged(activated: Bool) {
         nativeDiagnostics.noteAudioSession(activated: activated, at: .now)
-        guard activated, !isStopped else { return }
+        guard !isStopped else { return }
+        guard activated else {
+            callSession?.audioSessionChanged(activated: false)
+            applyRecording(recordingGate.audioSessionChanged(isActive: false))
+            return
+        }
         let audioSession = AVAudioSession.sharedInstance()
         let outputs = audioSession.currentRoute.outputs.map(\.portType.rawValue)
         if PsstPTTAudioRoute.shouldUseSpeaker(outputPortTypes: outputs) {
@@ -841,7 +1143,11 @@ final class PsstPTTWalkieTalkie: ObservableObject {
             }
         }
         ensureMicrophoneCapture()
-        callSession?.resumeAudio()
+        callSession?.audioSessionChanged(activated: true)
+        applyRecording(recordingGate.audioSessionChanged(isActive: true))
+        if callSession == nil {
+            Task { [weak self] in await self?.ensureConnected(now: true) }
+        }
     }
 
     private func ensureMicrophoneCapture() {
@@ -858,11 +1164,11 @@ final class PsstPTTWalkieTalkie: ObservableObject {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self, !isStopped else { return }
                 ensureMicrophoneCapture()
-                if let level = callSession?.stats?.outboundLevel, var window = transmissionWindow {
+                if let level = callSession?.outboundLevel, var window = transmissionWindow {
                     window.maxLevel = max(window.maxLevel, level)
                     transmissionWindow = window
                 }
-                if let level = callSession?.stats?.inboundLevel, var window = receptionWindow {
+                if let level = callSession?.inboundLevel, var window = receptionWindow {
                     window.maxLevel = max(window.maxLevel, level)
                     receptionWindow = window
                 }
@@ -876,21 +1182,32 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         isMicrophoneOn = isEnabled
         if isEnabled, !wasOn {
             callSession?.setMicrophoneEnabled(true)
-            transmissionWindow = TalkWindow(start: callSession?.stats)
-            if parentIsEncrypted, let callSession {
+            transmissionWindow = TalkWindow(start: callSession?.pageStats, startedAt: .now)
+            if parentIsEncrypted {
                 recordingID += 1
                 recordingStarts[recordingID] = .now
-                callSession.startRecording(id: recordingID)
+                if let callSession, callSession.recordsTransmissions {
+                    pageRecordingIDs.insert(recordingID)
+                    callSession.startRecording(id: recordingID)
+                } else {
+                    // PSST (R-2701-IOS2 B): no page — the app records, once the system activated the audio session
+                    // (it may be active already, e.g. right after somebody else talked; without a system channel
+                    // nothing waits for it).
+                    let isAudioActive = usesSystemChannel ? PsstPTTSystemChannel.shared.isAudioActive : true
+                    applyRecording(recordingGate.audioSessionChanged(isActive: isAudioActive))
+                    applyRecording(recordingGate.transmissionBegan(id: recordingID))
+                }
             }
         } else if !isEnabled, wasOn {
             // The recorder stops first, so it ends with the last word, not with the muted track.
-            if recordingStarts[recordingID] != nil {
+            if pageRecordingIDs.remove(recordingID) != nil {
                 callSession?.stopRecording(id: recordingID)
+            } else {
+                applyRecording(recordingGate.transmissionEnded())
             }
             callSession?.setMicrophoneEnabled(false)
             if let transmissionWindow {
-                MXLog.info(PsstPTTTransmissionSummary.line(sending: true, start: transmissionWindow.start, end: callSession?.stats,
-                                                           maxLevel: transmissionWindow.maxLevel))
+                MXLog.info(talkSummary(sending: true, window: transmissionWindow))
             }
             transmissionWindow = nil
         } else {
@@ -898,19 +1215,27 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         }
     }
 
+    /// One log line per transmission / received talk, from the page's reports or the native session's statistics.
+    private func talkSummary(sending: Bool, window: TalkWindow) -> String {
+        if callSession?.engine == .native {
+            return PsstPTTTransmissionSummary.nativeLine(sending: sending, duration: Date.now.timeIntervalSince(window.startedAt),
+                                                         maxLevel: window.maxLevel, stats: callSession?.nativeStats)
+        }
+        return PsstPTTTransmissionSummary.line(sending: sending, start: window.start, end: callSession?.pageStats, maxLevel: window.maxLevel)
+    }
+
     // MARK: PSST (R-2701-IOS D): the transmission as a voice message
 
     private func recordingFinished(_ file: PsstWalkieRecording.PageFile) {
         let started = recordingStarts.removeValue(forKey: file.id) ?? .now
+        pageRecordingIDs.remove(file.id)
         guard file.error == nil, let data = file.data else {
             nativeDiagnostics.lastRecordingError = file.error ?? "no data"
             MXLog.warning("PSST PTT: the transmission was not recorded: \(file.error ?? "no data")")
             return
         }
-        guard PsstWalkieRecording.shouldSend(duration: file.duration) else {
-            nativeDiagnostics.recordingsDiscarded += 1
-            return
-        }
+        // PSST (R-2701-IOS2 B): no minimum length any more; the page's own duration is not trusted (the length comes
+        // from the decoded samples in the conversion).
         let baseName = PsstWalkieRecording.baseName(date: started, seq: file.id)
         let fileExtension = file.fileExtension
         let parentRoomID = parentRoomID
@@ -918,16 +1243,44 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         Task { [weak self] in
             let outcome = await PsstPTTRecordingSender.send(data: data, fileExtension: fileExtension, baseName: baseName,
                                                             parentRoomID: parentRoomID, clientProxy: clientProxy)
-            guard let self else { return }
-            switch outcome {
-            case .sent:
-                nativeDiagnostics.recordingsSent += 1
-            case .discarded:
-                nativeDiagnostics.recordingsDiscarded += 1
-            case .failed(let reason):
-                nativeDiagnostics.lastRecordingError = reason
-                MXLog.error("PSST PTT: the transmission was not saved in the chat: \(reason)")
+            self?.recordingDelivered(outcome)
+        }
+    }
+
+    /// PSST (R-2701-IOS2 B): the native recorder starts / finishes as the gate says.
+    private func applyRecording(_ effects: [PsstPTTRecordingGate.Effect]) {
+        for effect in effects {
+            switch effect {
+            case .start(let id):
+                if let error = recorder.start(id: id) {
+                    nativeDiagnostics.lastRecordingError = error
+                    MXLog.warning("PSST PTT: the transmission could not be recorded: \(error)")
+                }
+            case .finish(let id):
+                guard let finished = recorder.finish(id: id) else { continue }
+                let started = recordingStarts.removeValue(forKey: id) ?? finished.startedAt
+                let baseName = PsstWalkieRecording.baseName(date: started, seq: id)
+                let parentRoomID = parentRoomID
+                let clientProxy = userSession.clientProxy
+                let fileURL = finished.url
+                Task { [weak self] in
+                    let outcome = await PsstPTTRecordingSender.send(fileURL: fileURL, baseName: baseName,
+                                                                    parentRoomID: parentRoomID, clientProxy: clientProxy)
+                    self?.recordingDelivered(outcome)
+                }
             }
+        }
+    }
+
+    private func recordingDelivered(_ outcome: PsstPTTRecordingSender.Outcome) {
+        switch outcome {
+        case .sent:
+            nativeDiagnostics.recordingsSent += 1
+        case .discarded:
+            nativeDiagnostics.recordingsDiscarded += 1
+        case .failed(let reason):
+            nativeDiagnostics.lastRecordingError = reason
+            MXLog.error("PSST PTT: the transmission was not saved in the chat: \(reason)")
         }
     }
 
@@ -942,6 +1295,8 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         @unknown default: native.microphonePermission = .unknown
         }
         native.webCaptureState = callSession?.microphoneCaptureStateText ?? "no session"
+        native.engine = callSession?.engine.rawValue ?? PsstPTTEngine.current().rawValue
+        native.nativeRecorder = recorder.stateText
         native.usesSystemChannel = usesSystemChannel
         let route = AVAudioSession.sharedInstance().currentRoute
         native.outputs = route.outputs.map(\.portType.rawValue)
@@ -959,7 +1314,13 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         native.encryptedSent = floorDelivery.encryptedSent
         native.encryptedFailed = floorDelivery.encryptedFailed
         native.lastFloorError = floorDelivery.lastError
-        return PsstPTTDiagnosticsReport(native: native, current: callSession?.stats, previous: callSession?.previousStats, now: .now)
+        // PSST (R-2701-IOS2 B): the native session's statistics (or, while it reconnects, that it is not connected).
+        var nativeStats = callSession?.nativeStats
+        if callSession == nil, PsstPTTEngine.current() == .native {
+            nativeStats = PsstPTTNativeStats(time: .now, status: "not connected", reconnects: reconnectCount)
+        }
+        return PsstPTTDiagnosticsReport(native: native, current: callSession?.pageStats, previous: callSession?.previousPageStats,
+                                        now: .now, nativeStats: nativeStats)
     }
 
     /// The SDK error's message and debug details (VerifiedUserHasUnsignedDevice lists the users there).

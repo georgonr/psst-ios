@@ -9,14 +9,16 @@
 // The marker: the file name starts with `psst-walkie-` (every client shows the event as a normal voice message;
 // psst iOS shows a walkie-talkie icon), and the content carries `"eu.macet.psst.walkie_recording": {"version": 1}`
 // for future clients (unknown keys are ignored by everyone else).
+//
+// PSST (R-2701-IOS2 B): with the native engine there is no page: the app records the transmission itself
+// (AVAudioRecorder, AAC, while this device transmits and the PushToTalk framework has activated the audio session) and
+// feeds the same conversion. Every transmission is kept, and its duration comes from the decoded samples.
 import Foundation
 import PsstRooms
 
 public enum PsstWalkieRecording {
     public static let filenamePrefix = "psst-walkie-"
     public static let extraContentKey = "eu.macet.psst.walkie_recording"
-    /// Shorter transmissions (an accidental tap) are not kept.
-    public static let minimumDuration: TimeInterval = 0.5
     /// The sample rate of the converted audio (one Opus accepts; the app's voice messages use it too).
     public static let sampleRate: Double = 48000
 
@@ -33,8 +35,9 @@ public enum PsstWalkieRecording {
         filename.hasPrefix(filenamePrefix)
     }
 
+    /// PSST (R-2701-IOS2 B): every transmission is kept, however short — only one with no audio at all is not sent.
     public static func shouldSend(duration: TimeInterval) -> Bool {
-        duration >= minimumDuration
+        duration > 0
     }
 
     /// `psst-walkie-20261208-101530-7` (UTC time of the transmission and its seq), without an extension.

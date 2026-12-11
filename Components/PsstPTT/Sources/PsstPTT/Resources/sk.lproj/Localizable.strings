@@ -94,4 +94,7 @@
 "ptt_diagnostics" = "Diagnostika";
 "ptt_diagnostics_copy" = "Kopírovať";
 "ptt_diagnostics_copied" = "Skopírované";
+// PSST (R-2701-IOS2 B): the hidden fallback switch in „Diagnostika“.
+"ptt_engine_web_fallback" = "Záložný režim (webová vrstva)";
+"ptt_engine_web_fallback_footer" = "Vysielačka beží natívne. Záložný režim namiesto toho použije skrytú webovú vrstvu Element Call; platí od ďalšieho pripojenia.";
 "walkie_recording_label" = "Nahrávka z vysielačky";

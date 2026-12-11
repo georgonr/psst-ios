@@ -167,8 +167,11 @@ public struct PsstPTTUnsignedDevicesView: View {
 public final class PsstPTTDiagnosticsModel: ObservableObject, Identifiable {
     @Published public var report: PsstPTTDiagnosticsReport?
     @Published public var copied = false
+    /// PSST (R-2701-IOS2 B): the hidden fallback — the old web layer instead of the native engine, from the next connect.
+    @Published public var usesWebEngine = false
 
     public var onClose: (() -> Void)?
+    public var onEngineChanged: ((Bool) -> Void)?
 
     public init() { }
 
@@ -191,6 +194,15 @@ public struct PsstPTTDiagnosticsView: View {
     public var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Toggle(pttTr("ptt_engine_web_fallback"), isOn: Binding(get: { model.usesWebEngine },
+                                                                          set: { isOn in
+                                                                              model.usesWebEngine = isOn
+                                                                              model.onEngineChanged?(isOn)
+                                                                          }))
+                } footer: {
+                    Text(pttTr("ptt_engine_web_fallback_footer"))
+                }
                 if let report = model.report {
                     ForEach(report.sections) { section in
                         Section(section.title) {

@@ -3,7 +3,7 @@
 //   PsstPTTOwnDevicesLoader     the own devices (GET /devices, POST /keys/query) for the „neoverené zariadenie“ notice
 //   PsstPTTSheets               the device list („Overiť“ / „Odhlásiť“) and the hidden „Diagnostika“, as sheets
 //   PsstPTTRecordingSender      a recorded transmission → a voice message in the parent room
-//   PsstPTTRecordingConverter   the page's recording → 48 kHz mono → Ogg Opus + waveform (off the main actor)
+//   PsstPTTRecordingConverter   the page's / native recorder's recording → 48 kHz mono → Ogg Opus + waveform (off the main actor)
 //
 
 import AVFoundation
@@ -134,6 +134,12 @@ enum PsstPTTSheets {
         guard let active = PsstPTTService.shared.active else { return }
         let model = PsstPTTDiagnosticsModel()
         model.report = active.diagnosticsReport()
+        // PSST (R-2701-IOS2 B): the hidden fallback to the web layer, from the next connect.
+        model.usesWebEngine = PsstPTTEngine.current() == .web
+        model.onEngineChanged = { usesWebEngine in
+            PsstPTTEngine.set(usesWebEngine ? .web : .native)
+            MXLog.info("PSST PTT: the walkie-talkie engine is now \(usesWebEngine ? "web" : "native") (from the next connect)")
+        }
         let box = HostBox()
         let refresh = Task { [weak model] in
             while !Task.isCancelled {
@@ -165,19 +171,32 @@ enum PsstPTTRecordingSender {
     /// Converts the page's recording and sends it into the parent room as a voice message (only an encrypted room).
     static func send(data: Data, fileExtension: String, baseName: String, parentRoomID: String,
                      clientProxy: ClientProxyProtocol) async -> Outcome {
+        await send(source: .data(data, fileExtension: fileExtension), baseName: baseName, parentRoomID: parentRoomID, clientProxy: clientProxy)
+    }
+
+    /// PSST (R-2701-IOS2 B): the native recorder's file (removed once converted).
+    static func send(fileURL: URL, baseName: String, parentRoomID: String, clientProxy: ClientProxyProtocol) async -> Outcome {
+        await send(source: .file(fileURL), baseName: baseName, parentRoomID: parentRoomID, clientProxy: clientProxy)
+    }
+
+    private static func send(source: PsstPTTRecordingConverter.Source, baseName: String, parentRoomID: String,
+                             clientProxy: ClientProxyProtocol) async -> Outcome {
         guard case .joined(let parent) = await clientProxy.roomForIdentifier(parentRoomID) else {
+            source.removeFile()
             return .failed("parent room not available")
         }
         guard parent.infoPublisher.value.isEncrypted else {
+            source.removeFile()
             return .failed("parent room not encrypted")
         }
         guard let timeline = parent.timeline as? TimelineProxy else {
+            source.removeFile()
             return .failed("no timeline")
         }
         let converted: PsstPTTRecordingConverter.Output
         do {
             converted = try await Task.detached(priority: .userInitiated) {
-                try await PsstPTTRecordingConverter.convert(data: data, fileExtension: fileExtension, baseName: baseName)
+                try await PsstPTTRecordingConverter.convert(source: source, baseName: baseName)
             }.value
         } catch {
             return .failed("conversion: \(error)")
@@ -185,7 +204,10 @@ enum PsstPTTRecordingSender {
         guard PsstWalkieRecording.shouldSend(duration: converted.duration) else {
             return .discarded
         }
+        // Seconds; the SDK writes them as milliseconds into `info.duration` and the MSC1767 audio block (more than 0:
+        // from the decoded samples, see PsstWalkieRecording.duration).
         let audioInfo = AudioInfo(duration: converted.duration, size: converted.size, mimetype: "audio/ogg")
+        defer { try? FileManager.default.removeItem(at: converted.url) }
         switch await timeline.psstSendVoiceMessage(url: converted.url,
                                                    audioInfo: audioInfo,
                                                    waveform: converted.waveform,
@@ -216,28 +238,53 @@ nonisolated enum PsstPTTRecordingConverter {
         case bufferFailed
     }
 
+    /// PSST (R-2701-IOS2 B): the page's bytes (web engine) or the native recorder's file.
+    nonisolated enum Source: Sendable {
+        case data(Data, fileExtension: String)
+        case file(URL)
+
+        func removeFile() {
+            if case .file(let url) = self {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+    }
+
     static func convert(data: Data, fileExtension: String, baseName: String) async throws -> Output {
+        try await convert(source: .data(data, fileExtension: fileExtension), baseName: baseName)
+    }
+
+    static func convert(source: Source, baseName: String) async throws -> Output {
         let directory = URL.temporaryDirectory
             .appending(component: "PsstWalkieRecordings", directoryHint: .isDirectory)
             .appending(component: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let pageURL = directory.appending(component: "page.\(fileExtension)")
+        let sourceURL: URL
+        switch source {
+        case .data(let data, let fileExtension):
+            sourceURL = directory.appending(component: "page.\(fileExtension)")
+            try data.write(to: sourceURL)
+        case .file(let url):
+            sourceURL = url
+        }
         let aacURL = directory.appending(component: "pcm.m4a")
         // The file name is what the chat shows; the `psst-walkie-` prefix marks it (PsstWalkieRecording).
         let oggURL = directory.appending(component: "\(baseName).ogg")
         defer {
-            try? FileManager.default.removeItem(at: pageURL)
+            try? FileManager.default.removeItem(at: sourceURL)
             try? FileManager.default.removeItem(at: aacURL)
         }
-        try data.write(to: pageURL)
-        let samples = try await decode(pageURL)
-        guard !samples.isEmpty else { throw ConversionError.noSamples }
+        let samples = try await decode(sourceURL)
+        // PSST (R-2701-IOS2 B): the duration (info.duration, the MSC1767 audio duration) and the waveform both come from
+        // the decoded samples of the actual file, so a recording with any audio never reads 0.
+        let duration = PsstWalkieRecording.duration(sampleCount: samples.count, sampleRate: PsstWalkieRecording.sampleRate)
+        guard duration > 0 else { throw ConversionError.noSamples }
         try writeAAC(samples, to: aacURL)
         try AudioConverter().convertToOpusOgg(sourceURL: aacURL, destinationURL: oggURL)
         let attributes = try? FileManager.default.attributesOfItem(atPath: oggURL.path(percentEncoded: false))
         let size = (attributes?[.size] as? NSNumber)?.uint64Value
         return Output(url: oggURL,
-                      duration: Double(samples.count) / PsstWalkieRecording.sampleRate,
+                      duration: duration,
                       size: size,
                       waveform: PsstWalkieRecording.waveform(samples: samples))
     }

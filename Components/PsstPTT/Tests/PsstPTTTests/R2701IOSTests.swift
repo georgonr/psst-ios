@@ -297,11 +297,12 @@ import Testing
         #expect(!PsstWalkieRecording.isWalkieRecording(filename: "Voice message.ogg"))
     }
 
-    @Test func shortTransmissionsAreDiscarded() {
-        #expect(!PsstWalkieRecording.shouldSend(duration: 0.3))
-        #expect(!PsstWalkieRecording.shouldSend(duration: 0.49))
+    @Test func shortTransmissionsAreKept() { // PSST (R-2701-IOS2 B): no minimum any more
+        #expect(PsstWalkieRecording.shouldSend(duration: 0.3))
+        #expect(PsstWalkieRecording.shouldSend(duration: 0.49))
         #expect(PsstWalkieRecording.shouldSend(duration: 0.5))
         #expect(PsstWalkieRecording.shouldSend(duration: 12))
+        #expect(!PsstWalkieRecording.shouldSend(duration: 0))
     }
 
     @Test func waveform() {
