@@ -20,9 +20,20 @@ let package = Package(
         .library(name: "PsstCoreKit", targets: ["PsstCoreKit"]),
         .library(name: "PsstCoreUI", targets: ["PsstCoreUI"])
     ],
+    dependencies: [
+        // PSST (LORA-UI): only for the PsstCoreUISnapshotTests target (renders the LoRa screens to PNG on the iOS
+        // simulator). Same exact version as the app (project.yml), or the app's package graph cannot resolve.
+        .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", exact: "1.19.7")
+    ],
     targets: [
         .target(name: "PsstCoreKit", resources: [.process("Resources")]),
         .target(name: "PsstCoreUI", dependencies: ["PsstCoreKit"]),
-        .testTarget(name: "PsstCoreKitTests", dependencies: ["PsstCoreKit", "PsstCoreUI"])
+        .testTarget(name: "PsstCoreKitTests", dependencies: ["PsstCoreKit", "PsstCoreUI"]),
+        .testTarget(name: "PsstCoreUISnapshotTests", dependencies: [
+            "PsstCoreKit",
+            "PsstCoreUI",
+            // iOS only: SnapshotTesting needs XCTest, which `swift test` with the Command Line Tools on the Mac lacks.
+            .product(name: "SnapshotTesting", package: "swift-snapshot-testing", condition: .when(platforms: [.iOS]))
+        ])
     ]
 )

@@ -78,3 +78,28 @@
 "you" = "You";
 "lora_tab_footer" = "LoRa works while psst is open.";
 "lora_only_text_only" = "In LoRa-only mode you can send text messages only.";
+
+/* PSST (LORA-UI): the new LoRa screen (Contacts | Channels, device behind the status chip, "+"). */
+"lora_device" = "LoRa device";
+"contacts" = "Contacts";
+"not_connected" = "Device not connected";
+"chip_connected" = "connected";
+"chip_connecting" = "connecting…";
+"chip_disconnected" = "disconnected";
+"empty_title" = "Messages without the internet";
+"empty_body" = "Pair a psstCore device over Bluetooth to message contacts in range even without the internet or mobile signal.";
+"connect_device" = "Connect a LoRa device";
+"search_pair" = "Search and pairing";
+"contacts_empty" = "Contacts in range appear here automatically.";
+"channels_empty" = "You haven't joined any channel yet. Add one with +.";
+"add" = "Add";
+"add_contact" = "Add contact";
+"add_contact_hint" = "Contacts in range are added automatically, and psst exchanges keys with psst contacts in the conversation. Add a device manually by its public key.";
+"create_private_hint" = "Create a private channel in an encrypted psst conversation (the 📡 LoRa section in the conversation details) so its key is shared safely with the members.";
+"contact_name" = "Name";
+"public_key" = "Public key";
+"public_key_placeholder" = "64 hexadecimal characters";
+"own_public_key" = "Your public key";
+"copy" = "Copy";
+"invalid_public_key" = "The public key must be 64 hexadecimal characters.";
+"contact_failed" = "The contact could not be added.";

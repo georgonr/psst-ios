@@ -78,3 +78,28 @@
 "you" = "Vy";
 "lora_tab_footer" = "LoRa funguje, kým je psst otvorený.";
 "lora_only_text_only" = "V režime Len LoRa sa dajú posielať len textové správy.";
+
+/* PSST (LORA-UI): nová obrazovka LoRa (Kontakty | Kanály, zariadenie za čipom stavu, „+“). */
+"lora_device" = "LoRa zariadenie";
+"contacts" = "Kontakty";
+"not_connected" = "Zariadenie nepripojené";
+"chip_connected" = "pripojené";
+"chip_connecting" = "pripája sa…";
+"chip_disconnected" = "odpojené";
+"empty_title" = "Správy bez internetu";
+"empty_body" = "Spárujte zariadenie psstCore cez Bluetooth a píšte kontaktom v dosahu aj bez internetu a mobilného signálu.";
+"connect_device" = "Pripojiť LoRa zariadenie";
+"search_pair" = "Vyhľadanie a párovanie";
+"contacts_empty" = "Kontakty v dosahu sa tu objavia samé.";
+"channels_empty" = "Zatiaľ nie ste v žiadnom kanáli. Pridajte ho cez +.";
+"add" = "Pridať";
+"add_contact" = "Pridať kontakt";
+"add_contact_hint" = "Kontakty v dosahu sa pridávajú samé a s kontaktmi psst si kľúče vymení psst v rozhovore. Ručne pridajte zariadenie podľa jeho verejného kľúča.";
+"create_private_hint" = "Súkromný kanál vytvoríte v šifrovanom rozhovore psst (sekcia 📡 LoRa v podrobnostiach rozhovoru), aby sa jeho kľúč bezpečne zdieľal s členmi.";
+"contact_name" = "Meno";
+"public_key" = "Verejný kľúč";
+"public_key_placeholder" = "64 hexadecimálnych znakov";
+"own_public_key" = "Váš verejný kľúč";
+"copy" = "Kopírovať";
+"invalid_public_key" = "Verejný kľúč musí mať 64 hexadecimálnych znakov.";
+"contact_failed" = "Kontakt sa nepodarilo pridať.";

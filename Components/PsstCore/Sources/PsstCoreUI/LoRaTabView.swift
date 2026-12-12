@@ -1,21 +1,33 @@
-// PSST (LORA-CORE): the „LoRa“ tab (spec §7): device card, contacts in range, channels, other LoRa messages.
+// PSST (LORA-CORE, LORA-UI): the „LoRa“ tab. The main screen is about communication („Kontakty | Kanály“, like the
+// chat list); the device lives behind the status chip on the „LoRa zariadenie“ screen; „+“ adds a contact or a channel.
 // Everything is pushed on one NavigationStack owned by the root (no sheets attached to list rows: SwiftUI tears such
 // presentations down when the list re-renders, e.g. while scanning or during the PIN prompt).
 import PsstCoreKit
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 public enum PsstCoreRoute: Hashable {
     case scan
     case conversation(PsstCoreConversation)
+    case device
+    case add
+    case addContact
 }
 
 public struct PsstCoreTabView: View {
     @ObservedObject var session: PsstCoreSession
-    /// Opens a psst room (a channel linked to a room).
+    /// Opens a psst room (a linked contact or a channel linked to a room).
     let openRoom: (String) -> Void
     @State private var path: [PsstCoreRoute] = []
+    @State private var tab: PsstCoreHomeTab = .contacts
     @State private var isAskingHashtag = false
     @State private var hashtag = ""
+    @State private var newContactName = ""
+    @State private var newContactKey = ""
+    @State private var newContactError: String?
+    @State private var readMarkers = PsstCoreReadMarkers()
 
     public init(session: PsstCoreSession, openRoom: @escaping (String) -> Void = { _ in }) {
         self.session = session
@@ -24,272 +36,117 @@ public struct PsstCoreTabView: View {
 
     public var body: some View {
         NavigationStack(path: $path) {
-            List {
-                PsstCoreDeviceSection(session: session) { path.append(.scan) }
-                if session.isReady {
-                    contactsSection
-                    channelsSection
-                }
-                otherMessagesSection
-            }
-            .navigationTitle(PsstCoreL10n.tr("title"))
-            .navigationDestination(for: PsstCoreRoute.self) { route in
-                switch route {
-                case .scan:
-                    PsstCoreScanView(session: session) { if path.last == .scan { path.removeLast() } }
-                case .conversation(let conversation):
-                    PsstCoreConversationView(session: session, conversation: conversation)
-                }
-            }
-            .alert(PsstCoreL10n.tr("join_hashtag"), isPresented: $isAskingHashtag) {
-                TextField(PsstCoreL10n.tr("hashtag_placeholder"), text: $hashtag)
-                Button(PsstCoreL10n.tr("join")) {
-                    session.joinHashtagChannel(hashtag)
-                    hashtag = ""
-                }
-                Button(PsstCoreL10n.tr("cancel"), role: .cancel) { hashtag = "" }
-            } message: {
-                Text(PsstCoreL10n.tr("public_warning"))
-            }
-            .onAppear { session.connectIfRemembered() }
-        }
-    }
-
-    // MARK: Contacts
-
-    private var contactsSection: some View {
-        Section {
-            if sortedContacts.isEmpty {
-                Text(PsstCoreL10n.tr("none_yet")).foregroundStyle(.secondary)
-            }
-            ForEach(sortedContacts) { contact in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(contact.name.isEmpty ? String(contact.publicKeyHex.prefix(12)) : contact.name)
-                    Text(contactDetails(contact)).font(.caption).foregroundStyle(.secondary)
-                }
-            }
-        } header: {
-            Text(PsstCoreL10n.tr("contacts_in_range"))
-        }
-    }
-
-    private var sortedContacts: [PsstCoreContact] {
-        session.client.contacts.sorted { lastHeard($0) > lastHeard($1) }
-    }
-
-    private func lastHeard(_ contact: PsstCoreContact) -> Date {
-        session.client.lastHeard[contact.publicKeyHex] ?? Date(timeIntervalSince1970: TimeInterval(contact.lastAdvert))
-    }
-
-    private func contactDetails(_ contact: PsstCoreContact) -> String {
-        var parts = [PsstCoreDisplay.hops(contact.hops)]
-        let prefix = String(contact.publicKeyHex.prefix(PsstCoreLimits.pubKeyPrefixBytes * 2))
-        if let snr = session.client.lastSNRByPrefix[prefix], let text = PsstCoreDisplay.signal(rssi: nil, snr: snr) {
-            parts.append("SNR \(text)")
-        }
-        if let linked = session.state.contacts.values.first(where: { $0.publicKeyHex == contact.publicKeyHex }) {
-            parts.append(PsstCoreL10n.tr("linked_user", session.displayName(userID: linked.userID) ?? linked.userID))
-        }
-        let heard = lastHeard(contact)
-        if heard.timeIntervalSince1970 > 0 {
-            parts.append(heard.formatted(date: .abbreviated, time: .shortened))
-        }
-        return parts.joined(separator: " · ")
-    }
-
-    // MARK: Channels
-
-    private var channelsSection: some View {
-        Section {
-            ForEach(session.client.channels.filter { !$0.isEmpty }) { slot in
-                channelRow(slot)
-                    .swipeActions {
-                        Button(PsstCoreL10n.tr("remove_channel"), role: .destructive) { session.removeChannel(slotIndex: slot.index) }
-                    }
-                    .contextMenu {
-                        Button(PsstCoreL10n.tr("remove_channel"), role: .destructive) { session.removeChannel(slotIndex: slot.index) }
-                    }
-            }
-            if !session.client.channels.contains(where: { $0.secretHex == PsstCoreChannels.publicSecretHex }) {
-                Button(PsstCoreL10n.tr("join_public")) { session.joinPublicChannel() }
-            }
-            Button(PsstCoreL10n.tr("join_hashtag")) { isAskingHashtag = true }
-        } header: {
-            Text(PsstCoreL10n.tr("channels"))
-        } footer: {
-            Text(PsstCoreL10n.tr("public_warning"))
-        }
-    }
-
-    private func channelRow(_ slot: PsstCoreChannelSlot) -> some View {
-        let kind = session.kind(of: slot)
-        let roomID = session.linkedRoomID(of: slot)
-        return Button {
-            if let roomID {
-                openRoom(roomID)
-            } else {
-                path.append(.conversation(.channel(secretHex: slot.secretHex)))
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    Text(slot.name.isEmpty ? PsstCoreL10n.tr("channel_slot", slot.index) : slot.name)
-                    Spacer()
-                    Text(PsstCoreDisplay.badge(kind)).font(.caption).foregroundStyle(kind == .private ? Color.secondary : Color.orange)
-                }
-                if let roomID {
-                    Text(PsstCoreL10n.tr("linked_room", session.roomName(roomID: roomID) ?? roomID))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-        }
-        .foregroundStyle(.primary)
-    }
-
-    // MARK: Other LoRa messages
-
-    private var otherMessagesSection: some View {
-        Section {
-            if otherConversations.isEmpty {
-                Text(PsstCoreL10n.tr("none_yet")).foregroundStyle(.secondary)
-            }
-            ForEach(otherConversations, id: \.self) { conversation in
-                NavigationLink(value: PsstCoreRoute.conversation(conversation)) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title(of: conversation))
-                        if let last = session.messages(in: conversation).last {
-                            Text("\(last.senderName): \(last.text)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            PsstCoreLoRaHomeContent(state: session.homeState(readMarkers: readMarkers),
+                                    tab: $tab,
+                                    onChip: { path.append(.device) },
+                                    onConnectDevice: { path.append(.scan) },
+                                    onOpen: open,
+                                    onRemoveChannel: { session.removeChannel(slotIndex: $0) })
+                .navigationTitle(PsstCoreL10n.tr("title"))
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button { path.append(.add) } label: {
+                            Image(systemName: "plus")
                         }
+                        .accessibilityLabel(PsstCoreL10n.tr("add"))
                     }
                 }
+                .navigationDestination(for: PsstCoreRoute.self, destination: destination)
+                .onAppear { session.connectIfRemembered() }
+        }
+    }
+
+    @ViewBuilder private func destination(_ route: PsstCoreRoute) -> some View {
+        switch route {
+        case .scan:
+            PsstCoreScanContent(devices: session.foundDevices) { found in
+                if let device = session.devices.first(where: { $0.id == found.id }) {
+                    session.connect(device)
+                }
+                // Show the pairing state (PIN note) on the device screen.
+                path = [.device]
             }
-        } header: {
-            Text(PsstCoreL10n.tr("other_messages"))
+            .navigationTitle(PsstCoreL10n.tr("find"))
+            .onAppear { session.startScan() }
+            .onDisappear { session.stopScan() }
+        case .conversation(let conversation):
+            PsstCoreConversationView(session: session, conversation: conversation)
+                .onDisappear { readMarkers.markRead(conversation, userID: session.userID) }
+        case .device:
+            PsstCoreDeviceScreenContent(state: session.deviceScreenState(),
+                                        onSearch: { path.append(.scan) },
+                                        onConnect: { session.reconnect() },
+                                        onDisconnect: { session.disconnect() },
+                                        onForget: { session.forgetDevice() })
+                .navigationTitle(PsstCoreL10n.tr("lora_device"))
+        case .add:
+            PsstCoreAddContent(state: session.addState,
+                               onAddContact: { path.append(.addContact) },
+                               onJoinPublic: {
+                                   session.joinPublicChannel()
+                                   finishAdding(tab: .channels)
+                               },
+                               onJoinHashtag: { isAskingHashtag = true })
+                .navigationTitle(PsstCoreL10n.tr("add"))
+                .alert(PsstCoreL10n.tr("join_hashtag"), isPresented: $isAskingHashtag) {
+                    TextField(PsstCoreL10n.tr("hashtag_placeholder"), text: $hashtag)
+                    Button(PsstCoreL10n.tr("join")) {
+                        if session.joinHashtagChannel(hashtag) { finishAdding(tab: .channels) }
+                        hashtag = ""
+                    }
+                    Button(PsstCoreL10n.tr("cancel"), role: .cancel) { hashtag = "" }
+                } message: {
+                    Text(PsstCoreL10n.tr("public_warning"))
+                }
+        case .addContact:
+            PsstCoreAddContactContent(name: $newContactName, publicKeyHex: $newContactKey,
+                                      ownPublicKeyHex: session.addState.ownPublicKeyHex, error: newContactError,
+                                      onAdd: addContact, onCopyOwnKey: copyOwnKey)
+                .navigationTitle(PsstCoreL10n.tr("add_contact"))
         }
     }
 
-    /// Public / #hashtag channels on the radio (always, for the compose) and anything else that has messages.
-    private var otherConversations: [PsstCoreConversation] {
-        var result: [PsstCoreConversation] = []
-        for slot in session.client.channels where !slot.isEmpty && session.kind(of: slot) != .private {
-            result.append(.channel(secretHex: slot.secretHex))
+    private func open(_ row: PsstCoreConversationRowState) {
+        switch row.target {
+        case .room(let roomID):
+            readMarkers.markRead(.room(roomID), userID: session.userID)
+            openRoom(roomID)
+        case .conversation(let conversation):
+            readMarkers.markRead(conversation, userID: session.userID)
+            path.append(.conversation(conversation))
         }
-        let withMessages = session.state.messages.reversed().map(\.conversation).filter { $0.roomID == nil }
-        for conversation in withMessages where !result.contains(conversation) {
-            result.append(conversation)
-        }
-        return result
     }
 
-    private func title(of conversation: PsstCoreConversation) -> String {
-        PsstCoreConversationView.title(of: conversation, session: session)
+    private func finishAdding(tab newTab: PsstCoreHomeTab) {
+        tab = newTab
+        path = []
+    }
+
+    private func addContact() {
+        let hex = newContactKey.filter { !$0.isWhitespace }
+        guard hex.count == PsstCoreAddState.publicKeyHexLength, let key = PsstCoreHex.decode(hex) else {
+            newContactError = PsstCoreL10n.tr("invalid_public_key")
+            return
+        }
+        let name = newContactName.trimmingCharacters(in: .whitespacesAndNewlines)
+        newContactError = nil
+        let session = session
+        session.client.addContact(publicKey: key, name: name.isEmpty ? String(hex.prefix(12)) : name) { ok in
+            if !ok { session.notice = PsstCoreL10n.tr("contact_failed") }
+        }
+        newContactName = ""
+        newContactKey = ""
+        finishAdding(tab: .contacts)
+    }
+
+    private func copyOwnKey() {
+        #if canImport(UIKit)
+        UIPasteboard.general.string = session.addState.ownPublicKeyHex
+        #endif
     }
 }
 
-// MARK: - Device
-
-struct PsstCoreDeviceSection: View {
-    @ObservedObject var session: PsstCoreSession
-    let onScan: () -> Void
-
-    var body: some View {
-        Section {
-            if let name = session.rememberedDeviceName ?? (session.rememberedDeviceID != nil ? PsstCoreL10n.tr("device") : nil) {
-                HStack {
-                    Image(systemName: "antenna.radiowaves.left.and.right")
-                        .foregroundStyle(session.isReady ? Color.green : Color.secondary)
-                        .font(.title2)
-                    VStack(alignment: .leading) {
-                        Text(name).font(.headline)
-                        Text(stateText).font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                if let firmware = firmwareText {
-                    LabeledContent(PsstCoreL10n.tr("firmware"), value: firmware)
-                }
-                if let millivolts = session.client.batteryMillivolts {
-                    LabeledContent(PsstCoreL10n.tr("battery"), value: PsstCoreDisplay.battery(millivolts: millivolts))
-                }
-                if let signal = PsstCoreDisplay.signal(rssi: session.client.lastRSSI, snr: session.client.lastSNR) {
-                    LabeledContent(PsstCoreL10n.tr("signal"), value: signal)
-                }
-                if let info = session.client.selfInfo, session.isReady {
-                    LabeledContent(PsstCoreL10n.tr("radio"), value: PsstCoreDisplay.preset(info))
-                }
-                if let notice = session.notice {
-                    Text(notice).font(.footnote).foregroundStyle(.secondary)
-                }
-                if session.linkState == .disconnected, !session.isReady {
-                    Button(PsstCoreL10n.tr("connect")) { session.reconnect() }
-                } else {
-                    Button(PsstCoreL10n.tr("disconnect")) { session.disconnect() }
-                }
-                Button(PsstCoreL10n.tr("forget"), role: .destructive) { session.forgetDevice() }
-                Button(PsstCoreL10n.tr("choose_other"), action: onScan)
-            } else {
-                Text(stateText).foregroundStyle(.secondary)
-                Button(PsstCoreL10n.tr("find"), action: onScan)
-            }
-        } header: {
-            Text(PsstCoreL10n.tr("device"))
-        } footer: {
-            Text(PsstCoreL10n.tr("pin_hint") + " " + PsstCoreL10n.tr("lora_tab_footer"))
-        }
-    }
-
-    private var stateText: String {
-        if session.rememberedDeviceID == nil, session.bluetoothState != .poweredOff { return PsstCoreL10n.tr("no_device") }
-        return PsstCoreDisplay.stateText(bluetooth: session.bluetoothState, link: session.linkState, client: session.client.state)
-    }
-
-    private var firmwareText: String? {
-        guard let info = session.client.deviceInfo else { return nil }
-        if let version = info.firmwareVersion, !version.isEmpty {
-            if let date = info.buildDate, !date.isEmpty { return "\(version) (\(date))" }
-            return version
-        }
-        return "v\(info.firmwareVersionCode)"
-    }
-}
-
-// MARK: - Scan
-
-struct PsstCoreScanView: View {
-    @ObservedObject var session: PsstCoreSession
-    let onDone: () -> Void
-
-    var body: some View {
-        List {
-            Section {
-                if session.devices.isEmpty {
-                    HStack(spacing: 12) {
-                        ProgressView()
-                        Text(PsstCoreL10n.tr("searching")).foregroundStyle(.secondary)
-                    }
-                    Text(PsstCoreL10n.tr("no_devices_hint")).font(.footnote).foregroundStyle(.secondary)
-                }
-                ForEach(session.devices) { device in
-                    Button {
-                        session.connect(device)
-                        onDone()
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text(device.displayName)
-                                Text(device.advertisedName).font(.caption).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Text("\(device.rssi) dBm").font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    .foregroundStyle(.primary)
-                }
-            } footer: {
-                Text(PsstCoreL10n.tr("pin_hint"))
-            }
-        }
-        .navigationTitle(PsstCoreL10n.tr("find"))
-        .onAppear { session.startScan() }
-        .onDisappear { session.stopScan() }
-    }
+public extension PsstCoreAddState {
+    /// Ed25519 public key: 32 bytes.
+    static let publicKeyHexLength = 64
 }
