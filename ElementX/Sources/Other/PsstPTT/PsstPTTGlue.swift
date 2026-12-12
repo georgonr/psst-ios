@@ -529,6 +529,8 @@ final class PsstPTTWalkieTalkie: ObservableObject {
     @Published private(set) var connectedUserIDs: [String] = []
     /// PSST (R-2701-UX QA, Q4): why the last take could not be sent (shown until dismissed or the next press).
     @Published private(set) var sendFailure: PsstPTTSendFailure?
+    /// PSST (WALKIE-FIX 27.01.0): why the walkie-talkie is `.failed` (the screen shows it with „Skúsiť znova“).
+    @Published private(set) var connectFailure: PsstPTTConnectFailure?
     /// PSST (R-2701-IOS B): the own account has devices that make encrypted messages fail (the small notice; the
     /// walkie-talkie itself keeps working).
     @Published private(set) var hasUnsignedDevices = false
@@ -579,7 +581,10 @@ final class PsstPTTWalkieTalkie: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var sendChain: Task<Void, Never>?
     private var tickTask: Task<Void, Never>?
-    private var connectTimeout: Task<Void, Never>?
+    /// PSST (WALKIE-FIX 27.01.0): the running connect (15 s deadline) and what follows its failure.
+    private var attempt: PsstPTTConnectAttempt?
+    private var connectPolicy = PsstPTTConnectPolicy(isUserInitiated: true)
+    private var hasBegunConnecting = false
     private var isLoaded = false
     private var isStopped = false
     /// The in-app button is held (with the system channel the floor follows the system's begin / end).
@@ -610,6 +615,14 @@ final class PsstPTTWalkieTalkie: ObservableObject {
     func start(joinsSystemChannel: Bool) async {
         guard !isStopped, pttRoom == nil else { return }
         connection = .connecting
+        if !hasBegunConnecting {
+            // PSST (WALKIE-FIX 27.01.0): the user's tap (or a restore) decides what a failure does; retries keep it.
+            hasBegunConnecting = true
+            connectPolicy = PsstPTTConnectPolicy(isUserInitiated: joinsSystemChannel)
+        }
+        if attempt == nil {
+            beginAttempt() // 15 s for the join and the media together
+        }
         // PSST (R-2701-IOS2 B): a PTT room joined before is used as it is (a background launch connects without a
         // join request first).
         var room: JoinedRoomProxyProtocol?
@@ -623,15 +636,11 @@ final class PsstPTTWalkieTalkie: ObservableObject {
                 room = joined
             }
         }
-        guard !isStopped else { return }
+        guard !isStopped, attempt?.outcome == nil else { return } // the deadline already ended this connect
         guard let room else {
-            if joinsSystemChannel {
-                fail() // the user's tap: the bar says so
-            } else {
-                // Restoring (offline at launch?): tried again, the system channel stays.
-                scheduleRetry { walkieTalkie in
-                    await walkieTalkie.start(joinsSystemChannel: false)
-                }
+            // The user's tap: the screen says so at once. Restoring (offline at launch?): tried again a few times.
+            connectFailed(.roomUnavailable) { walkieTalkie in
+                await walkieTalkie.start(joinsSystemChannel: false)
             }
             return
         }
@@ -640,7 +649,7 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         observe(room)
         startMonitor()
         Task { [weak self] in await self?.auditOwnDevices() }
-        if joinsSystemChannel, PsstPTTSystemChannel.shared.isAvailable {
+        if joinsSystemChannel, PsstPTTSystemChannel.shared.isAvailable, PsstPTTPreferences.systemChannelEnabled() {
             PsstPTTSystemChannel.shared.join(roomID: pttRoomID, name: pttTr("ptt_channel_name", parentName))
         }
         await ensureConnected(now: true)
@@ -658,6 +667,9 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         guard callSession == nil, !isConnectingMedia, retryTask == nil else { return }
         isConnectingMedia = true
         defer { isConnectingMedia = false }
+        if attempt == nil || attempt?.outcome != nil {
+            beginAttempt() // a reconnect (after a drop, a wake, the foreground): 15 s again
+        }
 
         let session: PsstPTTMediaSession
         var engine = PsstPTTEngine.current()
@@ -691,13 +703,6 @@ final class PsstPTTWalkieTalkie: ObservableObject {
             guard let self, let session, callSession === session else { return }
             handle(event)
         }
-        connectTimeout?.cancel()
-        connectTimeout = Task { [weak self, weak session] in
-            try? await Task.sleep(for: .seconds(30))
-            guard !Task.isCancelled, let self, let session, callSession === session, connection == .connecting else { return }
-            MXLog.error("PSST PTT: the walkie-talkie session didn't connect in time")
-            mediaLost("timeout")
-        }
         MXLog.info("PSST PTT: connecting the \(engine.rawValue) media of \(pttRoomID)")
         let started = await session.start(in: window?())
         guard callSession === session else { return }
@@ -708,22 +713,66 @@ final class PsstPTTWalkieTalkie: ObservableObject {
 
     /// PSST (R-2701-IOS2 B): the media connection is gone (suspended app, network, the core or the page ended it). The
     /// walkie-talkie and its system channel stay joined; the media is made again (sooner when asked: ensureConnected).
-    private func mediaLost(_ reason: String) {
+    /// PSST (WALKIE-FIX 27.01.0): `isFailure` false only when the session is made again on purpose (the system channel
+    /// took the audio); every real loss counts towards ``PsstPTTConnectPolicy`` — a few automatic tries, then the error.
+    private func mediaLost(_ reason: String, failure: PsstPTTConnectFailure = .mediaFailed, isFailure: Bool = true) {
         guard !isStopped else { return }
-        MXLog.warning("PSST PTT: the walkie-talkie media was lost (\(reason)), reconnecting")
-        connectTimeout?.cancel()
+        MXLog.warning("PSST PTT: the walkie-talkie media was lost (\(reason))")
         let session = callSession
         callSession = nil
         session?.onEvent = nil
         session?.stop()
         isLoaded = false
         reconnectCount += 1
-        if connection != .failed {
-            connection = .connecting
-        }
         PsstPTTSystemChannel.shared.setConnected(false)
-        scheduleRetry { walkieTalkie in
+        guard isFailure else {
+            connection = .connecting
+            return
+        }
+        connectFailed(failure) { walkieTalkie in
             await walkieTalkie.ensureConnected()
+        }
+    }
+
+    /// PSST (WALKIE-FIX 27.01.0): a new 15-second connect.
+    private func beginAttempt() {
+        attempt?.cancel()
+        let attempt = PsstPTTConnectAttempt()
+        attempt.onFinish = { [weak self] outcome in
+            guard let self, case .failed(let failure) = outcome else { return }
+            MXLog.error("PSST PTT: the walkie-talkie did not connect in \(PsstPTTConnectAttempt.limitSeconds) s (\(failure.rawValue))")
+            if callSession != nil {
+                mediaLost("timeout", failure: failure)
+            } else {
+                connectFailed(failure) { walkieTalkie in
+                    if walkieTalkie.isRoomJoined {
+                        await walkieTalkie.ensureConnected()
+                    } else {
+                        await walkieTalkie.start(joinsSystemChannel: false)
+                    }
+                }
+            }
+        }
+        self.attempt = attempt
+        attempt.begin()
+    }
+
+    /// PSST (WALKIE-FIX 27.01.0): a connect failed — try again (a connected or restored walkie-talkie, at most
+    /// ``PsstPTTConnectPolicy/maxAutomaticRetries`` times) or show the error with „Skúsiť znova“. Never „Pripája sa…“
+    /// without an end.
+    private func connectFailed(_ failure: PsstPTTConnectFailure, retry: @escaping @MainActor @Sendable (PsstPTTWalkieTalkie) async -> Void) {
+        guard !isStopped else { return }
+        let running = attempt
+        attempt = nil
+        running?.cancel()
+        switch connectPolicy.failed(failure) {
+        case .retry:
+            MXLog.warning("PSST PTT: connect failed (\(failure.rawValue)), trying again (\(connectPolicy.retries)/\(PsstPTTConnectPolicy.maxAutomaticRetries))")
+            connection = .connecting
+            scheduleRetry(retry)
+        case .giveUp(let shown):
+            MXLog.error("PSST PTT: connect failed (\(shown.rawValue)), showing the error")
+            fail(shown)
         }
     }
 
@@ -742,7 +791,11 @@ final class PsstPTTWalkieTalkie: ObservableObject {
     private func markConnected() {
         guard connection == .connecting else { return }
         connection = .connected
-        connectTimeout?.cancel()
+        connectFailure = nil
+        let running = attempt
+        attempt = nil
+        running?.succeeded()
+        connectPolicy.connected()
         backoff.reset()
         PsstPTTSystemChannel.shared.setConnected(true)
         if pendingSystemTransmit {
@@ -758,17 +811,18 @@ final class PsstPTTWalkieTalkie: ObservableObject {
     /// audio session itself is made again, so that the PushToTalk framework owns the audio.
     func systemChannelChanged() {
         guard sessionActivatesAudio, usesSystemChannel, callSession != nil else { return }
-        mediaLost("the system channel now owns the audio session")
+        mediaLost("the system channel now owns the audio session", isFailure: false)
         retryTask?.cancel()
         retryTask = nil
         Task { [weak self] in await self?.ensureConnected() }
     }
 
     /// Shows the failure in the bar and releases everything but the PTT room membership.
-    private func fail() {
+    private func fail(_ failure: PsstPTTConnectFailure) {
         guard !isStopped else { return }
         let usedSystemChannel = usesSystemChannel
         stop(leavesRoom: false)
+        connectFailure = failure
         connection = .failed
         if usedSystemChannel {
             PsstPTTSystemChannel.shared.leave()
@@ -791,7 +845,9 @@ final class PsstPTTWalkieTalkie: ObservableObject {
         cancellables.removeAll()
         tickTask?.cancel()
         monitorTask?.cancel()
-        connectTimeout?.cancel()
+        let running = attempt
+        attempt = nil
+        running?.cancel()
         connection = .disconnected
         floorStatus = .idle
         speakerName = nil

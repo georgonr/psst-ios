@@ -79,7 +79,7 @@ public struct PsstPTTBar: View {
                 Spacer(minLength: 8)
                 switch model.connection {
                 case .disconnected, .failed:
-                    Button(pttTr("ptt_connect")) { model.onConnect?() }
+                    Button(pttTr(model.connection == .failed ? "ptt_retry" : "ptt_connect")) { model.onConnect?() }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.small)
                 case .connecting:

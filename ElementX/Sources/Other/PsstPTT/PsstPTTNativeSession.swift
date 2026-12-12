@@ -220,7 +220,23 @@ final class PsstPTTNativeSession: PsstPTTMediaSession {
 
     // MARK: Lifecycle
 
+    /// PSST (WALKIE-FIX 27.01.0): the teardown of the sessions before this one, in order. A new session starts only
+    /// after it: a stopped engine still holds its voice-processing I/O unit, and a new engine enabling its own raised
+    /// an Objective-C exception in AVAudioIONode.setVoiceProcessingEnabled (the SIGABRT of 27.01.0 (17), 11. 12. 2026,
+    /// after a series of reconnects, each making a new session while the last one was still being torn down).
+    private static var teardown: Task<Void, Never>?
+
+    private static func enqueueTeardown(_ work: @escaping @MainActor () async -> Void) {
+        let previous = teardown
+        teardown = Task { @MainActor in
+            await previous?.value
+            await work()
+        }
+    }
+
     func start(in window: UIWindow?) async -> Bool {
+        await Self.teardown?.value
+        guard !isStopped else { return false }
         // The category only; the PushToTalk framework activates the session.
         do {
             try CallAudioSessionConfigurator.configure()
@@ -313,7 +329,7 @@ final class PsstPTTNativeSession: PsstPTTMediaSession {
         rtcCall = nil
         rtcRoom = nil
         media = nil
-        Task {
+        Self.enqueueTeardown {
             // Media, then the membership, then the room, then the audio (MatrixRTCCall's teardown order).
             await call?.leave()
             await room?.shutdown()
@@ -355,7 +371,7 @@ final class PsstPTTNativeSession: PsstPTTMediaSession {
 
     /// The local tones, only while the audio session is active (with a system channel the system plays its own).
     func play(_ tone: PsstPTTTone) {
-        guard isAudioSessionActive, let data = Self.toneData(tone) else { return }
+        guard PsstPTTPreferences.soundsEnabled(), isAudioSessionActive, let data = Self.toneData(tone) else { return }
         do {
             let player = try AVAudioPlayer(data: data)
             player.volume = 0.6
@@ -520,7 +536,7 @@ final class PsstPTTNativeSession: PsstPTTMediaSession {
         eventsTask?.cancel()
         eventsTask = nil
         isMicrophonePublished = false
-        Task {
+        Self.enqueueTeardown {
             await call?.leave()
             await room?.shutdown()
             await call?.releaseAudio()

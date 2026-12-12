@@ -496,6 +496,8 @@ public final class PsstWalkieRoomModel: ObservableObject {
     @Published public var isAdmin = false
     /// PSST (R-2701-UX QA, Q4): a take that could not be sent (an alert until dismissed).
     @Published public var sendFailure: PsstPTTSendFailure?
+    /// PSST (WALKIE-FIX 27.01.0): why the last connect failed (shown under the state line with „Skúsiť znova“).
+    @Published public var connectFailure: PsstPTTConnectFailure?
     /// PSST (R-2701-IOS B): the own account has unverified devices — the walkie-talkie works, a small notice says so.
     @Published public var hasUnsignedDevices = false
 
@@ -556,6 +558,13 @@ public struct PsstWalkieRoomView: View {
         ScrollView {
             VStack(spacing: 24) {
                 stateLine
+                if model.connection == .failed, let failure = model.connectFailure {
+                    Text(failure.message)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 480)
+                }
                 if model.hasUnsignedDevices {
                     PsstPTTUnsignedNotice { model.onShowUnsignedDevices?() }
                         .frame(maxWidth: 480)
@@ -587,10 +596,9 @@ public struct PsstWalkieRoomView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityLabel(pttTr("ptt_diagnostics"))
                 }
-                if model.isAdmin {
-                    Button(pttTr("walkie_settings_link")) { model.onSettings?() }
-                        .font(.footnote)
-                }
+                // PSST (WALKIE-FIX 27.01.0): the walkie-talkie's own settings, for everybody (the admin part inside).
+                Button(pttTr("walkie_settings_link")) { model.onSettings?() }
+                    .font(.footnote)
             }
             .padding(24)
             .frame(maxWidth: .infinity)
@@ -651,9 +659,19 @@ public struct PsstWalkieRoomView: View {
         Button {
             model.onConnect?()
         } label: {
-            Text(pttTr("ptt_connect"))
+            if model.connection == .connecting {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(pttTr("ptt_connecting"))
+                }
                 .font(.title3.weight(.semibold))
                 .frame(minWidth: 160, minHeight: 44)
+            } else {
+                // PSST (WALKIE-FIX 27.01.0): after a failure the same button tries again.
+                Text(pttTr(model.connection == .failed ? "ptt_retry" : "ptt_connect"))
+                    .font(.title3.weight(.semibold))
+                    .frame(minWidth: 160, minHeight: 44)
+            }
         }
         .buttonStyle(.borderedProminent)
         .disabled(model.connection == .connecting)

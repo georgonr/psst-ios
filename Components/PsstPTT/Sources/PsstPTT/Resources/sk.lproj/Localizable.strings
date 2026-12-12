@@ -95,6 +95,32 @@
 "ptt_diagnostics_copy" = "Kopírovať";
 "ptt_diagnostics_copied" = "Skopírované";
 // PSST (R-2701-IOS2 B): the hidden fallback switch in „Diagnostika“.
-"ptt_engine_web_fallback" = "Záložný režim (webová vrstva)";
-"ptt_engine_web_fallback_footer" = "Vysielačka beží natívne. Záložný režim namiesto toho použije skrytú webovú vrstvu Element Call; platí od ďalšieho pripojenia.";
+"ptt_engine_web_fallback" = "Webová vrstva (štandardná)";
+"ptt_engine_web_fallback_footer" = "Vysielačka štandardne beží cez skrytú webovú vrstvu Element Call. Vypnutím sa použije experimentálne natívne jadro; platí od ďalšieho pripojenia.";
 "walkie_recording_label" = "Nahrávka z vysielačky";
+
+// PSST (WALKIE-FIX 27.01.0): a connect ends within 15 s — never an endless „Pripája sa…“.
+"ptt_retry" = "Skúsiť znova";
+"ptt_error_timeout" = "Vysielačka sa nepripojila ani za %1$@ sekúnd. Skontrolujte pripojenie na internet a skúste to znova.";
+"ptt_error_room" = "Do miestnosti vysielačky sa nepodarilo vstúpiť. Skontrolujte pripojenie na internet a skúste to znova.";
+"ptt_error_media" = "Hlasové spojenie sa nepodarilo nadviazať. Skúste to znova.";
+"ptt_error_lost" = "Spojenie s vysielačkou sa prerušilo a nepodarilo sa ho obnoviť. Skúste to znova.";
+// PSST (WALKIE-FIX 27.01.0): „Nastavenia vysielačky“.
+"walkie_settings_sound_section" = "Zvuk";
+"walkie_settings_sounds" = "Zvukové signály";
+"walkie_settings_sounds_footer" = "Krátky tón na začiatku a na konci vysielania a tón, keď niekto iný práve hovorí.";
+"walkie_settings_chat_section" = "Chat";
+"walkie_settings_recording" = "Záznam do chatu";
+"walkie_settings_recording_on" = "Zapnutý";
+"walkie_settings_recording_footer" = "Každé vaše vysielanie sa uloží do chatu ako šifrovaná hlasová správa, aby si ho mohli vypočuť aj tí, ktorí neboli pripojení.";
+"walkie_settings_locked_section" = "Zamknutý telefón";
+"walkie_settings_lock_screen" = "Vysielačka na zamknutej obrazovke";
+"walkie_settings_lock_screen_footer" = "Pripojená vysielačka sa zobrazí na zamknutej obrazovke a v Dynamic Islande, kde môžete hovoriť aj počúvať bez odomknutia. Zmena platí od ďalšieho pripojenia.";
+"walkie_settings_lock_screen_unavailable" = "Na tomto zariadení systém vysielačku na zamknutej obrazovke nepodporuje.";
+"walkie_settings_connection_section" = "Spojenie";
+"walkie_settings_engine" = "Hlasové spojenie";
+"walkie_settings_engine_standard" = "Štandardné";
+"walkie_settings_engine_native" = "Natívne (experimentálne)";
+"walkie_settings_engine_footer" = "Štandardné spojenie je overené a odporúčané. Natívne je skúšobné a nemusí sa pripojiť. Zmena platí od ďalšieho pripojenia.";
+"walkie_settings_room_details" = "Ďalšie nastavenia skupiny";
+"walkie_settings_done" = "Hotovo";

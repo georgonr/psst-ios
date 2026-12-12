@@ -95,6 +95,32 @@
 "ptt_diagnostics_copy" = "Copy";
 "ptt_diagnostics_copied" = "Copied";
 // PSST (R-2701-IOS2 B): the hidden fallback switch in „Diagnostika“.
-"ptt_engine_web_fallback" = "Fallback mode (web layer)";
-"ptt_engine_web_fallback_footer" = "The walkie-talkie normally runs natively. The fallback uses the hidden Element Call web view instead; it applies from the next connect.";
+"ptt_engine_web_fallback" = "Web layer (standard)";
+"ptt_engine_web_fallback_footer" = "The walkie-talkie runs in the hidden Element Call web view by default. Turned off, it uses the experimental native core; it applies from the next connect.";
 "walkie_recording_label" = "Walkie-talkie recording";
+
+// PSST (WALKIE-FIX 27.01.0): a connect ends within 15 s — never an endless „Connecting…“.
+"ptt_retry" = "Try again";
+"ptt_error_timeout" = "The walkie-talkie did not connect within %1$@ seconds. Check your internet connection and try again.";
+"ptt_error_room" = "Could not enter the walkie-talkie's room. Check your internet connection and try again.";
+"ptt_error_media" = "The voice connection could not be made. Try again.";
+"ptt_error_lost" = "The walkie-talkie lost its connection and could not restore it. Try again.";
+// PSST (WALKIE-FIX 27.01.0): „Walkie-talkie settings“.
+"walkie_settings_sound_section" = "Sound";
+"walkie_settings_sounds" = "Sound signals";
+"walkie_settings_sounds_footer" = "A short tone at the start and the end of a transmission, and a tone when somebody else is talking.";
+"walkie_settings_chat_section" = "Chat";
+"walkie_settings_recording" = "Recording to the chat";
+"walkie_settings_recording_on" = "On";
+"walkie_settings_recording_footer" = "Each of your transmissions is saved to the chat as an encrypted voice message, so those who were not connected can listen to it too.";
+"walkie_settings_locked_section" = "Locked phone";
+"walkie_settings_lock_screen" = "Walkie-talkie on the lock screen";
+"walkie_settings_lock_screen_footer" = "A connected walkie-talkie appears on the lock screen and in the Dynamic Island, where you can talk and listen without unlocking. Applies from the next connect.";
+"walkie_settings_lock_screen_unavailable" = "This device does not support the walkie-talkie on the lock screen.";
+"walkie_settings_connection_section" = "Connection";
+"walkie_settings_engine" = "Voice connection";
+"walkie_settings_engine_standard" = "Standard";
+"walkie_settings_engine_native" = "Native (experimental)";
+"walkie_settings_engine_footer" = "The standard connection is tested and recommended. Native is a trial and may not connect. Applies from the next connect.";
+"walkie_settings_room_details" = "More group settings";
+"walkie_settings_done" = "Done";

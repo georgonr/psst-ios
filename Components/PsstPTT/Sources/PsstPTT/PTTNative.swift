@@ -1,7 +1,7 @@
 // PSST (R-2701-IOS2 B): the walkie-talkie without a web layer — the pure logic behind the app's native media session
 // (Element's MatrixRTC core with its native LiveKit stack, the `ElementCall` package the app already ships), so it is
 // tested with `swift test`:
-//   PsstPTTEngine              native (default) or the old hidden Element Call web view as a fallback (Diagnostika)
+//   PsstPTTEngine              the Element Call web view (default since WALKIE-FIX 27.01.0) or the native core
 //   PsstPTTJoinedWalkie(Store) the walkie-talkie joined on this device, kept across app termination and reboots
 //   PsstPTTChannelPolicy       when a push-to-talk system channel without a connected walkie-talkie may be left
 //   PsstPTTReconnectBackoff    how long to wait before the media connection is tried again
@@ -13,16 +13,27 @@ import Foundation
 
 /// Which media layer a walkie-talkie uses. Read when it connects, so a change applies to the next connect.
 public enum PsstPTTEngine: String, Sendable, CaseIterable {
-    /// The MatrixRTC core and its native LiveKit stack (no web view).
+    /// The MatrixRTC core and its native LiveKit stack (no web view). PSST (WALKIE-FIX 27.01.0): experimental — on
+    /// 27.01.0 (17) it never asked for its LiveKit token (the bindings lack it) and rejoined the call every few seconds;
+    /// only chosen explicitly in the walkie-talkie settings.
     case native
-    /// The hidden Element Call web view (the R-2701 path), kept as a fallback.
+    /// The hidden Element Call web view (the R-2701 path). PSST (WALKIE-FIX 27.01.0): the default again — the path that
+    /// gets its token and connects (server logs 11. 12. 2026).
     case web
 
     public static let defaultsKey = "psst.ptt.engine"
 
+    /// PSST (WALKIE-FIX 27.01.0): set once the engine stored by 27.01.0 (17)/(18) was reset to the default.
+    public static let migrationKey = "psst.ptt.engine.walkieFix2701"
+
     public static func current(_ defaults: UserDefaults = .standard) -> PsstPTTEngine {
+        if !defaults.bool(forKey: migrationKey) {
+            // A „native“ stored before this fix came from the old default, not from a choice in the new settings.
+            defaults.removeObject(forKey: defaultsKey)
+            defaults.set(true, forKey: migrationKey)
+        }
         guard let raw = defaults.string(forKey: defaultsKey), let engine = PsstPTTEngine(rawValue: raw) else {
-            return .native
+            return .web
         }
         return engine
     }

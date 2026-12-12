@@ -14,15 +14,25 @@ import Testing
 
     // MARK: Engine
 
-    @Test func engineDefaultsToNativeAndSwitches() throws {
+    @Test func engineDefaultsToWebAndSwitches() throws {
         let defaults = try defaults()
+        #expect(PsstPTTEngine.current(defaults) == .web)
+        PsstPTTEngine.set(.native, defaults)
         #expect(PsstPTTEngine.current(defaults) == .native)
+        #expect(defaults.string(forKey: "psst.ptt.engine") == "native")
+        defaults.set("garbage", forKey: PsstPTTEngine.defaultsKey)
+        #expect(PsstPTTEngine.current(defaults) == .web)
         PsstPTTEngine.set(.web, defaults)
         #expect(PsstPTTEngine.current(defaults) == .web)
-        #expect(defaults.string(forKey: "psst.ptt.engine") == "web")
-        defaults.set("garbage", forKey: PsstPTTEngine.defaultsKey)
-        #expect(PsstPTTEngine.current(defaults) == .native)
+    }
+
+    /// PSST (WALKIE-FIX 27.01.0): an engine stored before the fix is reset once; a later choice stays.
+    @Test func engineStoredBeforeTheFixIsResetOnce() throws {
+        let defaults = try defaults()
+        defaults.set("native", forKey: PsstPTTEngine.defaultsKey)
+        #expect(PsstPTTEngine.current(defaults) == .web)
         PsstPTTEngine.set(.native, defaults)
+        #expect(PsstPTTEngine.current(defaults) == .native)
         #expect(PsstPTTEngine.current(defaults) == .native)
     }
 
