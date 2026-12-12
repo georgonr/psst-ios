@@ -214,6 +214,12 @@ final class PsstWalkieDirectory {
         PsstWalkieMarker(json: info[roomID]?.markerJSON)
     }
 
+    /// PSST (WALKIE-FIX 27.01.0): a room made as a walkie-talkie (its details never offer „Vysielačka“, which would only
+    /// lead back to it).
+    func isDedicatedWalkie(_ roomID: String) -> Bool {
+        marker(of: roomID) != nil
+    }
+
     func roomIDs(withMarker kind: PsstWalkieKind) -> [String] {
         info.compactMap { roomID, info in PsstWalkieMarker(json: info.markerJSON)?.kind == kind ? roomID : nil }
     }
@@ -586,9 +592,18 @@ final class PsstWalkieRouter {
         openRoute?(.room(roomID: roomID, via: []))
     }
 
-    /// The room details (admins turn the walkie-talkie off there, in „Hlas a video“).
+    /// PSST (WALKIE-FIX 27.01.0): „Nastavenia vysielačky“ — the walkie-talkie's own settings in a sheet (before: the
+    /// room details, which for a 1:1 walkie-talkie were the person's profile with a „Vysielačka“ item leading back).
     func openSettings(_ roomID: String) {
-        openRoute?(.roomDetails(roomID: roomID))
+        guard let stack, let userSession else { return }
+        let roomName = PsstWalkieDirectory.shared.listedRooms.first { $0.id == roomID }?.name ?? ""
+        let coordinator = PsstWalkieSettingsCoordinator(roomID: roomID, roomName: roomName, userSession: userSession,
+                                                        onDone: { [weak self] in self?.stack?.setSheetCoordinator(nil) },
+                                                        onRoomDetails: { [weak self] in
+                                                            self?.stack?.setSheetCoordinator(nil)
+                                                            self?.openRoute?(.roomDetails(roomID: roomID))
+                                                        })
+        stack.setSheetCoordinator(coordinator)
     }
 
     func openCreate() {
@@ -675,6 +690,46 @@ private struct PsstWalkieListScreen: View {
 }
 
 // MARK: - „+ Nová vysielačka“
+
+/// PSST (WALKIE-FIX 27.01.0): the sheet of „Nastavenia vysielačky“.
+final class PsstWalkieSettingsCoordinator: CoordinatorProtocol {
+    private let model: PsstWalkieSettingsModel
+    private var cancellables = Set<AnyCancellable>()
+    private var details: PsstPTTDetailsModel?
+
+    @MainActor
+    init(roomID: String, roomName: String, userSession: UserSessionProtocol,
+         onDone: @escaping () -> Void, onRoomDetails: @escaping () -> Void) {
+        model = PsstWalkieSettingsModel(roomName: roomName, isSystemChannelAvailable: PsstPTTSystemChannel.shared.isAvailable)
+        model.onDone = onDone
+        let clientProxy = userSession.clientProxy
+        Task { [weak self] in
+            guard case .joined(let roomProxy) = await clientProxy.roomForIdentifier(roomID) else { return }
+            self?.roomLoaded(roomProxy, onRoomDetails: onRoomDetails)
+        }
+    }
+
+    /// Admins of a group walkie-talkie: turning it off, and the group's other settings (a 1:1 walkie-talkie has none).
+    @MainActor
+    private func roomLoaded(_ roomProxy: JoinedRoomProxyProtocol, onRoomDetails: @escaping () -> Void) {
+        let info = roomProxy.infoPublisher.value
+        if model.roomName.isEmpty {
+            model.roomName = info.displayName ?? ""
+        }
+        guard !info.isDirect else { return }
+        if info.powerLevels?.canOwnUser(sendStateEvent: stateEventTypeFromString(s: PsstPTTEventType.parent)) ?? false {
+            model.onRoomDetails = onRoomDetails
+        }
+        let details = PsstPTTDetailsModel(roomProxy: roomProxy)
+        self.details = details
+        let model = model
+        details.$settings.sink { model.admin = $0 }.store(in: &cancellables)
+    }
+
+    func toPresentable() -> AnyView {
+        AnyView(NavigationStack { PsstWalkieSettingsView(model: model) })
+    }
+}
 
 final class PsstWalkieCreateCoordinator: CoordinatorProtocol {
     private let model = PsstWalkieCreateModel()
@@ -869,10 +924,12 @@ final class PsstWalkieRoomController {
             model.floor = .idle
             model.speakerName = nil
             model.sendFailure = nil
+            model.connectFailure = nil
             model.hasUnsignedDevices = false
             model.people = PsstWalkieDirectory.shared.connectedUserIDs(of: roomID).map(people)
             return
         }
+        active.$connectFailure.sink { [weak self] in self?.model.connectFailure = $0 }.store(in: &activeCancellables)
         active.$hasUnsignedDevices.sink { [weak self] in self?.model.hasUnsignedDevices = $0 }.store(in: &activeCancellables)
         active.$connection.sink { [weak self] in self?.model.connection = $0 }.store(in: &activeCancellables)
         active.$floorStatus.sink { [weak self] in self?.model.floor = $0 }.store(in: &activeCancellables)

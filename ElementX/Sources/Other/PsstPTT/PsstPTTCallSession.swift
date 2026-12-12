@@ -97,6 +97,7 @@ final class PsstPTTCallSession: NSObject {
     }
 
     func play(_ tone: PsstPTTTone) {
+        guard PsstPTTPreferences.soundsEnabled() else { return } // PSST (WALKIE-FIX 27.01.0): „Zvukové signály“
         evaluate(PsstPTTTones.javaScript(tone))
     }
 
