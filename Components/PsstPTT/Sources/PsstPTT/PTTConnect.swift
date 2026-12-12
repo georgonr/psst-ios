@@ -70,9 +70,12 @@ public final class PsstPTTConnectAttempt {
 
     public func begin() {
         guard deadline == nil, outcome == nil, !isCancelled else { return }
-        let limit = limit
+        // The deadline counts from this call, not from when the task first runs: the main thread may be busy right
+        // after a connect begins (the web view is made, the first network request is set up) — on the iOS simulator
+        // that delayed a deadline counted from the task's start by 3 s.
+        let end = ContinuousClock.now + limit
         deadline = Task { [weak self] in
-            try? await Task.sleep(for: limit)
+            try? await Task.sleep(until: end, clock: .continuous)
             guard !Task.isCancelled else { return }
             self?.finish(.failed(.timedOut))
         }

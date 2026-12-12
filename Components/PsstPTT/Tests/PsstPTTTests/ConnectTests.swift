@@ -87,6 +87,23 @@ import Testing
         #expect(driver.failure == .timedOut)
     }
 
+    /// The main thread is blocked right after the connect begins (the app makes its web view there): the deadline
+    /// still counts from the tap (iOS simulator, CI run 3: a deadline counted from the task's start came 3 s late).
+    @Test func deadlineCountsFromTheTapEvenWhenTheMainThreadIsBusy() async throws {
+        let driver = Driver(limit: .seconds(1))
+        let clock = ContinuousClock()
+        let start = clock.now
+        driver.connect {
+            try? await Task.sleep(for: .seconds(60))
+            return true
+        }
+        usleep(1_500_000) // synchronous work on the main actor before anything else runs
+        let outcome = await driver.attempt.result()
+        let elapsed = clock.now - start
+        #expect(outcome == .failed(.timedOut))
+        #expect(elapsed < .milliseconds(2000), "took \(elapsed)")
+    }
+
     @Test func successBeforeTheDeadlineIsNotOverriddenLater() async throws {
         let driver = Driver(limit: .milliseconds(300))
         driver.connect { true }
